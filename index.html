@@ -783,7 +783,7 @@ form textarea{font-size:16px}
   /* ---------- daily release (5 words + 5 phrases, paused while backlog is full) ---------- */
   function reserveW(){
     var lk=wLookup();
-    return Object.keys(lk).filter(function(k){var e=ETYM[k];return e&&e.rv===2&&!hasWord(lk[k].w)&&tray.indexOf(k)<0&&wskip.indexOf(k)<0})
+    return Object.keys(lk).filter(function(k){var e=ETYM[k];return e&&(e.rv===2||e.pool)&&!hasWord(lk[k].w)&&tray.indexOf(k)<0&&wskip.indexOf(k)<0})
       .sort(function(a,b){return hashStr(a+rel.d)-hashStr(b+rel.d)});
   }
   function unlearnedP(){return pUnits().filter(function(u){return !srs[u.key]}).length}

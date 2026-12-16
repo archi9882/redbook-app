@@ -750,7 +750,7 @@ form textarea{font-size:16px}
     if(x.col)b+='<span><b>常見搭配</b>：'+esc(x.col)+'</span>';
     var aik=x.ai?Object.keys(x.ai).filter(function(k){return x.ai[k]}):[];
     if(aik.length)b+='<span class="sm2">Claude 補寫：'+esc(aik.map(aiName).join('、'))+'（未對照辭典）</span>';
-    var mm=minorMiss(x);if(mm.length)b+='<span class="sm2">＊ 尚缺：'+esc(mm.join('、'))+'（不影響「完整」標示，可在編輯區請 Claude 補）</span>';
+    var mm=minorMiss(x);if(mm.length)b+='<span class="sm2">＊ 尚缺：'+esc(mm.join('、'))+'（不影響「完整」標示；按「查核」可從辭典補上發音、釋義、詞性、同義詞）</span>';
     return b+vTag(x)+'</details>';
   }
   function hasWord(w){return words.some(function(x){return x.w.toLowerCase()===String(w).toLowerCase()})}
@@ -1017,7 +1017,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
   function wkMark(k,w){
     var v=wkc[k];if(!v)return '';if(typeof v==='string')v={s:v};
     var L={z:'中文意思',e:'例句',g:'釋義',n:'詞源',us:'用法'},lk='<a href="https://en.wiktionary.org/wiki/'+encodeURIComponent(String(w).trim().replace(/\s+/g,'_'))+'" target="_blank" rel="noopener noreferrer">Wiktionary</a>';
-    var h='<span class="sm2"><b>自動查核</b>'+(v.at?'（'+esc(v.at)+'）':'')+'：'+(v.s==='yes'?lk+' 有此條目':'Wiktionary 查無此條，已改請 Claude 查詢（憑知識回答，沒對照辭典頁面）；自己查：'+dictLinks(w))+'</span>';
+    var h='<span class="sm2"><b>自動查核</b>'+(v.at?'（'+esc(v.at)+'）':'')+'：'+(v.s==='yes'?lk+' 有此條目':(v.cl?'Wiktionary 查無此條，當時改請 Claude 查詢（憑知識回答，沒對照辭典頁面）':'Wiktionary 查無此條（不代表錯）')+'；自己查：'+dictLinks(w))+'</span>';
     if(v.j){var p=Object.keys(v.j).map(function(f){return (L[f]||f)+' '+(v.j[f]==='ok'?'✓':v.j[f]==='bad'?'有疑':'無從判斷')});if(p.length)h+='<span class="sm2">'+esc(p.join(' · '))+'</span>'}
     if(v.cl){h+='<span class="sm2"><b>Claude 查詢</b>：'+(v.cl.ex==='yes'?'認為是正規用法':v.cl.ex==='no'?'認為不是標準英文':'不太確定')+(v.cl.sp?'；可能的正確拼法：'+esc(v.cl.sp):'')+(v.cl.note?'。'+esc(v.cl.note):'')+'</span>'}if(v.note)h+='<span class="sm2">⚠ '+esc(v.note)+'</span>';
     if(v.fixed&&v.fixed.length)h+='<span class="sm2">已自動修正（先前由 Claude 補的）：'+esc(v.fixed.join('、'))+'</span>';
@@ -1049,32 +1049,27 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     });
     var rd=function(){if(only){render(cur);return}if(auto){var ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return}if(isW)renderDaily();else renderDeck()};
     var put=function(m){if(only||auto)return;if(isW){wMsg=m;var e=$('#wmsg');if(e)e.textContent=m}else{pbMsg=m;var e2=$('#pmsg');if(e2)e2.textContent=m}};
-    var todo=items.filter(function(it){var d=wkc[it.k];return !(d&&typeof d==='object'&&d.s&&d.j&&(d.s!=='no'||d.cl))});
+    var todo=items.filter(function(it){var d=wkc[it.k];return !(d&&typeof d==='object'&&d.s)});
     if((!todo.length&&!auto)||only)todo=items;
     todo=todo.slice(0,auto?25:400);chkStop=false;
     if(!todo.length){if(!auto){put('沒有需要查核的項目（已對照辭典的不用再查）。');rd()}return}
     chkBusy=true;if(only){chkNow=(isW?'w:'+only:'p:'+only).toLowerCase();delete chkErr[chkNow];rd()}else if(!auto){put('查核中… 0 / '+todo.length);rd()}
-    var st={yes:0,no:0,un:0,bad:0,fixed:0,filled:0},noS=false,td=today();
+    var st={yes:0,no:0,un:0,filled:0},noS=false,td=today();
     for(var i=0;i<todo.length&&!chkStop;i+=5){
-      var ch=todo.slice(i,i+5),judged={};
+      var ch=todo.slice(i,i+5);
       for(var j=0;j<ch.length;j++)ch[j].ev=await wkFetch(ch[j].n);
       ch.forEach(function(it){
         var ev=it.ev;if(!ev||ev.s==='unknown'){st.un++;return}
-        var rec={s:ev.s,at:td},jr=judged[it.k];
+        var rec={s:ev.s,at:td};
         if(ev.s==='yes'){rec.df=ev.df;rec.ipa=ev.ipa;rec.pos=ev.pos;rec.syn=ev.syn;rec.et=ev.et;st.yes++}else st.no++;
-        if(jr){rec.j={};['z','e','g','n','us'].forEach(function(f){if(jr[f]!=null&&String(jr[f]).trim()){var v=String(jr[f]).toLowerCase();rec.j[f]=v==='ok'?'ok':v==='bad'?'bad':'unk'}});if(jr.note)rec.note=String(jr.note).slice(0,200);if(jr.lookup&&ev.s!=='yes'){var lu=jr.lookup;rec.cl={ex:String(lu.exists||'unsure'),sp:String(lu.spelling||'').slice(0,60),note:String(lu.note||'').slice(0,240)}}if(Object.keys(rec.j).some(function(f){return rec.j[f]==='bad'}))st.bad++}
         if(isW){
-          var x=it.o;rec.fixed=[];rec.filled=[];
+          var x=it.o;rec.filled=[];
           if(ev.s==='yes'){
             var e0=E(x);
             if(!e0.ipa&&ev.ipa&&!wLocked(x,'pr')){x.ipa=ev.ipa;rec.filled.push('發音')}
             if(!String(e0.pos||'').trim()&&ev.pos.length&&!wLocked(x,'pos')){x.pos=ev.pos.join(' / ');rec.filled.push('詞性')}
             if(!String(e0.syn||'').trim()&&ev.syn.length&&!wLocked(x,'syn')){x.syn=ev.syn.join(', ');rec.filled.push('同義詞')}
             if(!String(e0.g||'').trim()&&ev.df.length&&!wLocked(x,'g')){x.g=ev.df[0];rec.filled.push('釋義')}
-          }
-          if(jr&&jr.fix&&rec.j){
-            var bad=Object.keys(rec.j).filter(function(f){return rec.j[f]==='bad'&&x.ai&&x.ai[f]&&jr.fix[f]});
-            if(bad.length){aiApply(x,jr.fix,bad,true).forEach(function(f){rec.fixed.push(aiName(f));st.fixed++})}
           }
           st.filled+=rec.filled.length;
         }
@@ -1084,10 +1079,9 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
       if(!auto)put('查核中… '+Math.min(i+5,todo.length)+' / '+todo.length);
     }
     chkBusy=false;
-    if(only){chkNow='';if(st.un)chkErr[(isW?'w:'+only:'p:'+only).toLowerCase()]='這次連不上辭典，請稍後再試。'}put((auto?'自動':'')+(chkStop?'已停止，前面查過的都已存好（再按一次會接著查）。本輪預計 ':'查核完成：')+todo.length+' 個（Wiktionary 有條目 '+st.yes+'、查無 '+st.no+(st.un?'、這次連不上 '+st.un+'，下次會再試':'')+'）'+''+(st.filled?'；由辭典補上 '+st.filled+' 個欄位':'')+(st.fixed?'；自動修正 '+st.fixed+' 個先前由 Claude 補的欄位':'')+'。');
+    if(only){chkNow='';if(st.un)chkErr[(isW?'w:'+only:'p:'+only).toLowerCase()]='這次連不上辭典，請稍後再試。'}put((auto?'自動':'')+(chkStop?'已停止，前面查過的都已存好（再按一次會接著查）。本輪預計 ':'查核完成：')+todo.length+' 個（Wiktionary 有條目 '+st.yes+'、查無 '+st.no+(st.un?'、這次連不上 '+st.un+'，下次會再試':'')+'）'+''+(st.filled?'；由辭典補上 '+st.filled+' 個欄位':'')+'。');
     rd();
   }
-  function wkMarkOld(k,w){var v=wkc[k];if(v==='yes')return '<span class="sm2">一鍵查核：Wiktionary 有此條目 ✓</span>';if(v==='no')return '<span class="sm2">一鍵查核：Wiktionary 查無此條（不代表錯，請自己查）：'+dictLinks(w)+'</span>';return ''}
   async function chkRunOld(kind){
     if(chkBusy)return;
     var items=kind==='w'?words.map(function(x){return {k:'w:'+x.w.toLowerCase(),n:x.w}}):all().map(function(c){return {k:'p:'+String(c.t).toLowerCase(),n:c.t}});
@@ -1476,11 +1470,11 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
   });
 
   /* ---------- word library ---------- */
-  var wMsg='',wBusy=false,wGapOnly=false;
+  var wMsg='',wGapOnly=false;
 
-  /* ---------- Claude fill / batch / regenerate for the word library ---------- */
+  /* ---------- word fields: 「缺 N 項」只算在 App 裡能自己填的欄位 ---------- */
   var AIK=[['z','中文意思'],['e','例句'],['g','英文釋義'],['pr','發音'],['l','來源語言'],['n','詞源'],['pos','詞性'],['syn','同義詞'],['col','常見搭配']];
-  var AIBASIC=['z','e','g','pr','l','n'],AIADV=['pos','syn','col'],wStop=false;
+  var AIBASIC=['z','e'],AIADV=['g','pr','l','n','pos','syn','col'];
   function aiName(k){for(var i=0;i<AIK.length;i++)if(AIK[i][0]===k)return AIK[i][1];return k}
   function wLocked(x,k){if(k==='z'||k==='e')return false;var o=ETYM[String(x.w).toLowerCase()];return !!(o&&o[k]!==''&&o[k]!=null)}
   function minorMiss(x){return wBlank(x,AIADV).map(aiName)}
@@ -1520,7 +1514,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
       '<label for="w-w">單字<input type="text" id="w-w" placeholder="e.g. Eleutheria"></label>'+
       '<label for="w-z">中文意思（可留白）<input type="text" id="w-z" placeholder="e.g. 自由"></label>'+
       '<label for="w-n">備註（可留白）<input type="text" id="w-n" placeholder="出處、聯想、你的筆記"></label>'+
-      '<div class="row"><button class="btn primary" type="submit">自己輸入並加入</button>'+
+      '<div class="row"><button class="btn primary" type="submit">加入單字庫</button>'+
       '</div>'+
       '<p class="sm2" style="margin:8px 0 0">新增的詞可在清單裡按該詞的「查核」對照辭典。</p></form>';
     var nGap=words.filter(function(x){return wBlank(x,AIBASIC).length}).length;
@@ -1532,7 +1526,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
         '<div class="wi-hd">'+(pron(x)?'<span class="wi-pr">'+pron(x)+'</span>':'')+(x.l?'<span class="wi-lg">'+esc(x.l)+'</span>':'')+'</div>'+tgHtml(x.tg)+
         '<div class="wi-sec"><span class="wi-lb">意思</span><span class="wi-zh">'+(x.z?esc(x.z):'<span class="sm2">尚無中文意思</span>')+'</span>'+(x.g?'<span class="wi-en">'+esc(x.g)+'</span>':'')+'</div>'+
         '<div class="wi-sec"><span class="wi-lb">例句</span>'+(x.e?'<p class="wi-ex">'+esc(x.e)+'</p>':'<span class="sm2">尚無例句</span>')+'</div>'+
-        (gaps.length?'<div class="wi-miss">待補：'+esc(gaps.map(aiName).join('、'))+'。可在下方「編輯」填寫，或按「交給 Claude 補」。</div>':'')+
+        (gaps.length?'<div class="wi-miss">待補：'+esc(gaps.map(aiName).join('、'))+'。可在下方「編輯」填寫。</div>':'')+
         (x.my?'<div class="wi-note">📝 '+esc(x.my)+'</div>':'')+wDetail(x)+wEdit(x0,i)+
         '<div class="wi-ft"><span class="sm2">收藏於 '+esc(x.d||'')+' · '+esc(x.src||'內建')+'</span>'+
         '<button class="btn sm" data-w="del" data-i="'+i+'">刪除</button></div></div></details>';

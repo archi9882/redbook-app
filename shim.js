@@ -1,5 +1,5 @@
 /* 在 Claude 外單獨執行時，提供和 artifact 資料庫相同介面的本機資料庫（IndexedDB）。
-   資料只存在這台裝置；Claude 補全／出題功能在這裡不可用。 */
+   資料只存在這台裝置。名稱沿用 window.claude 只是為了相容介面，不會連到 Claude。 */
 (function(){
   if(window.claude)return;
   var DB='redpen-db',ST='kv',mem={},ready=null,idb=null;

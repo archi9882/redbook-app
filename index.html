@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>紅筆英文本</title>
 <meta name="theme-color" content="#d42b2b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,7 +12,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="vendor/d3.min.js"></script>
 <script src="shim.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -218,6 +217,20 @@ form textarea{min-height:110px;margin-top:0;font-size:15px;line-height:1.6}
 .pbar .trk i{display:block;height:100%;background:var(--red);width:0;transition:width .3s}
 .pbar .trk i.ind{width:35%;animation:slide 1.1s ease-in-out infinite}
 @keyframes slide{0%{margin-left:-35%}100%{margin-left:100%}}
+
+/* ---- 手機版面（獨立 App）---- */
+.wrap{padding:16px 16px calc(92px + env(safe-area-inset-bottom));padding-top:max(16px,env(safe-area-inset-top))}
+header{margin-bottom:10px}
+h1{font-size:30px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:560px;margin:0 auto;background:var(--paper);border-top:1px solid var(--line);border-bottom:0;padding:0 8px env(safe-area-inset-bottom);gap:0}
+nav button{min-height:58px;border-bottom:0;border-top:3px solid transparent;font-size:15px}
+nav button[aria-selected="true"]{border-top-color:var(--red)}
+#sub{position:sticky;top:0;z-index:20;background:var(--paper)}
+input[type=text],textarea,select{font-size:16px}
+form textarea{font-size:16px}
+.bkp{margin-top:24px;border:1px solid var(--line);border-radius:10px;background:var(--paper2)}
+.bkp>summary{cursor:pointer;min-height:48px;display:flex;align-items:center;padding:0 14px;font-weight:600}
+.bkp>.row{padding:0 14px 14px;margin-top:0}
 @media (prefers-reduced-motion:reduce){.face,.bar i{transition:none}.spin,.pbar .trk i.ind{animation:none}}
 </style>
 </head>
@@ -225,7 +238,7 @@ form textarea{min-height:110px;margin-top:0;font-size:15px;line-height:1.6}
 <div class="wrap">
   <header>
     <h1>紅筆<span>英文本</span></h1>
-    <div class="prog"><div id="progText">已掌握 0 / 0</div><div class="bar"><i id="progBar"></i></div><button id="bkBtn" type="button" style="margin-top:6px;font-size:12px;padding:3px 10px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer">匯出備份 JSON</button><button id="imBtn" type="button" style="margin:6px 0 0 6px;font-size:12px;padding:3px 10px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer">匯入備份 JSON</button><input id="imFile" type="file" accept=".json,application/json" style="display:none"></div>
+    <div class="prog"><div id="progText">已掌握 0 / 0</div><div class="bar"><i id="progBar"></i></div></div>
   </header>
   <nav role="tablist" aria-label="功能">
     <button role="tab" id="t-today" aria-selected="true" data-g="today">今日</button>
@@ -238,11 +251,14 @@ form textarea{min-height:110px;margin-top:0;font-size:15px;line-height:1.6}
   <section class="panel" id="p-flash" role="tabpanel" hidden></section>
   <section class="panel" id="p-quiz" role="tabpanel" hidden></section>
   <section class="panel" id="p-essay" role="tabpanel" hidden></section>
-  <section class="panel" id="p-comp" role="tabpanel" hidden></section>
   <section class="panel" id="p-deck" role="tabpanel" hidden></section>
   <section class="panel" id="p-daily" role="tabpanel" hidden></section>
   <section class="panel" id="p-inbox" role="tabpanel" hidden></section>
-  <section class="panel" id="p-graph" role="tabpanel" hidden></section>
+  <details class="bkp" id="bkp"><summary id="bkSum">備份與匯入</summary>
+    <p class="sm2" style="margin:0;padding:0 14px 8px">進度只存在這支手機。換手機或清除瀏覽器資料前，請先匯出。</p>
+    <div class="row"><button id="bkBtn" type="button" class="btn">匯出備份 JSON</button><button id="imBtn" type="button" class="btn">匯入備份 JSON</button></div>
+    <input id="imFile" type="file" accept=".json,application/json" style="display:none">
+  </details>
   <p class="note" id="syncNote">進度存在這台裝置上。換手機或清除瀏覽器資料前，請先按上方「匯出備份 JSON」。</p>
 </div>
 <script>
@@ -878,7 +894,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
   }
 
   /* ---------- navigation ---------- */
-  var GROUPS={today:[['today','今日']],drill:[['flash','片語卡'],['quiz','測驗']],write:[['essay','作文'],['comp','對比']],lib:[['deck','片語庫'],['daily','單字庫'],['graph','圖譜'],['inbox','待升級']]};
+  var GROUPS={today:[['today','今日']],drill:[['flash','片語卡'],['quiz','測驗']],write:[['essay','作文']],lib:[['deck','片語庫'],['daily','單字庫'],['inbox','待升級']]};
   var cur='today',lastSub={today:'today',drill:'flash',write:'essay',lib:'deck'};
   function grpOf(n){for(var g in GROUPS){if(GROUPS[g].some(function(x){return x[0]===n}))return g}return 'today'}
   function render(name){
@@ -886,11 +902,9 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     else if(name==='flash')renderFlash();
     else if(name==='quiz')renderQuiz();
     else if(name==='essay')renderEssay();
-    else if(name==='comp')renderComp();
     else if(name==='inbox')renderInbox();
     else if(name==='daily')renderDaily();
     else if(name==='deck')renderDeck();
-    else if(name==='graph')renderGraph();
   }
   function show(name){
     cur=name;var g=grpOf(name);lastSub[g]=name;
@@ -898,8 +912,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     var subs=GROUPS[g],sb=$('#sub');
     sb.hidden=subs.length<2;
     sb.innerHTML=subs.length<2?'':subs.map(function(s){return '<button data-sub="'+s[0]+'" aria-pressed="'+(s[0]===name)+'">'+s[1]+'</button>'}).join('');
-    ['today','flash','quiz','essay','comp','deck','daily','inbox','graph'].forEach(function(p){$('#p-'+p).hidden=(p!==name)});
-    document.querySelector('.wrap').classList.toggle('wide',name==='graph');
+    ['today','flash','quiz','essay','deck','daily','inbox'].forEach(function(p){$('#p-'+p).hidden=(p!==name)});
     render(name);
   }
   document.querySelector('nav').addEventListener('click',function(e){var b=e.target.closest('button[data-g]');if(b)show(lastSub[b.getAttribute('data-g')])});
@@ -921,6 +934,9 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     maybeRelease();
     var el=$('#p-today'),t=today(),q=buildQueue(),tot=q.due.length+q.nw.length;
     var html='<div class="count"><span>'+esc(t)+'</span><span>到期 '+q.due.length+' · 新 '+q.nw.length+'</span></div>';
+    var lb=null;try{lb=localStorage.getItem('rp-lastbk')}catch(e){}
+    var ld=lb?Math.floor((Date.now()-new Date(lb).getTime())/864e5):null;
+    if(ld===null||ld>14)html+='<div class="fb" style="margin-top:0;margin-bottom:12px"><b>記得備份。</b>'+(ld===null?'還沒有備份過。':'已經 '+ld+' 天沒備份了。')+'進度只存在這支手機，請到最下方「備份與匯入」按「匯出備份 JSON」。</div>';
     if(tot)html+='<button class="btn primary cta" data-t="start">開始今日複習（'+tot+' 張，約 '+Math.max(1,Math.round(tot*0.4))+' 分鐘）</button>';
     else{var nd=nextDueDate();html+='<div class="fb" style="margin-top:0"><b>今天的複習完成了。</b>'+(nd?'下一批在 '+esc(nd)+'。':'')+'</div>'}
     if(dbState)html+='<p class="sm2" style="margin:10px 0 0">'+esc(dbState)+'</p>';
@@ -936,7 +952,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     var un=unlearnedP();
     html+='<div class="list-h" style="margin-top:24px">新片語</div><p class="sm2" style="margin:6px 0 0">'+
       (rel.p>0?'今天新增了 '+rel.p+' 個片語到片語庫。':'今天還沒有新增片語。')+
-      (rel.p<PPERDAY&&dbReady?'備選區暫時沒有可用的新片語（欄位都填滿的才會進來），可請 Claude 補貨。':'')+(un>0?' 另有 '+un+' 個片語還沒複習過。':'')+'</p>';
+      (rel.p<PPERDAY&&dbReady?'備選區暫時沒有可用的新片語（欄位都填滿的才會進來）。':'')+(un>0?' 另有 '+un+' 個片語還沒複習過。':'')+'</p>';
     html+='<div class="row"><button class="btn" data-t="goquiz">來一輪測驗</button><button class="btn" data-t="goessay">寫一篇作文</button></div>';
     el.innerHTML=html;
   }
@@ -998,17 +1014,6 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     }
     return {s:'no'};
   }
-  async function chkJudge(ch,isW){
-    if(typeof claude==='undefined'||!claude.use)throw {code:'unavailable'};
-    var sample=await claude.use('sample');if(!sample)throw {code:'unavailable'};
-    var fs=isW?['z','e','g','n']:['z','e','g','us'];
-    var items=ch.map(function(it){var o=isW?E(it.o):it.o,en={};fs.forEach(function(f){en[f]=String(o[f]||'')});var ev=it.ev;return {k:it.k,item:it.n,entry:en,dict:ev&&ev.s==='yes'?{ipa:ev.ipa,pos:ev.pos,defs:ev.df,etymology:ev.et}:null}});
-    var prompt='You are a strict fact-checker for an English notebook used by a Traditional Chinese speaker. For each item compare "entry" with "dict" (Wiktionary excerpts; null means Wiktionary has no entry, so judge from well-established knowledge only). Fields: z = Traditional Chinese meaning, e = example sentence (must be grammatical and use the item naturally), g = short English gloss, n = etymology note, us = usage note. For every non-empty field in entry answer "ok" if consistent with dict or established knowledge, "bad" if it conflicts or is wrong, "unk" if you cannot tell; skip empty fields. Never invent. For a "bad" field also give a corrected short replacement in "fix" (Traditional Chinese for z, n, us; English for e, g), and add a one-sentence Traditional Chinese "note" saying what is wrong. If "dict" is null, Wiktionary had no page for that item, so ALSO add a "lookup" object to it: {"exists":"yes"|"unsure"|"no","spelling":"<the correct standard spelling if the given one looks misspelled, else empty>","note":"<one Traditional Chinese sentence: is it a real English word or phrase, what it means, and the key etymology or usage point; say plainly if you are not sure>"}. Return ONLY a JSON array with no markdown, e.g. [{"k":"<k as given>","z":"ok","e":"bad","note":"...","fix":{"e":"..."}}]. Items: '+JSON.stringify(items);
-    var res=await sample(prompt,{cache:false,modelTier:'default'});
-    var data=parseJson(res&&res.text);
-    if(!Array.isArray(data))throw {code:'parse'};
-    return data;
-  }
   function wkMark(k,w){
     var v=wkc[k];if(!v)return '';if(typeof v==='string')v={s:v};
     var L={z:'中文意思',e:'例句',g:'釋義',n:'詞源',us:'用法'},lk='<a href="https://en.wiktionary.org/wiki/'+encodeURIComponent(String(w).trim().replace(/\s+/g,'_'))+'" target="_blank" rel="noopener noreferrer">Wiktionary</a>';
@@ -1042,8 +1047,8 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
       if(only){if(!o||String(isW?o.w:o.t)!==only)return}else if(isW?(!o||!o.w||E(o).v):(!o||!o.t||o.ck))return;
       items.push({k:(isW?'w:'+o.w:'p:'+o.t).toLowerCase(),n:isW?o.w:o.t,o:o});
     });
-    var rd=function(){if(only){if(cur==='graph'){gDetail();gMark()}else render(cur);return}if(auto){var ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return}if(isW)renderDaily();else renderDeck()};
-    var put=function(m){if(only)return;if(isW){wMsg=m;var e=$('#wmsg');if(e)e.textContent=m}else{pbMsg=m;var e2=$('#pmsg');if(e2)e2.textContent=m}};
+    var rd=function(){if(only){render(cur);return}if(auto){var ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return}if(isW)renderDaily();else renderDeck()};
+    var put=function(m){if(only||auto)return;if(isW){wMsg=m;var e=$('#wmsg');if(e)e.textContent=m}else{pbMsg=m;var e2=$('#pmsg');if(e2)e2.textContent=m}};
     var todo=items.filter(function(it){var d=wkc[it.k];return !(d&&typeof d==='object'&&d.s&&d.j&&(d.s!=='no'||d.cl))});
     if((!todo.length&&!auto)||only)todo=items;
     todo=todo.slice(0,auto?25:400);chkStop=false;
@@ -1053,10 +1058,6 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     for(var i=0;i<todo.length&&!chkStop;i+=5){
       var ch=todo.slice(i,i+5),judged={};
       for(var j=0;j<ch.length;j++)ch[j].ev=await wkFetch(ch[j].n);
-      if(!noS){
-        try{(await chkJudge(ch,isW)).forEach(function(r){if(r&&r.k)judged[String(r.k).toLowerCase()]=r})}
-        catch(err){if(err&&(err.code==='unavailable'||err.code==='not_granted'||err.code==='rate_limited'))noS=true}
-      }
       ch.forEach(function(it){
         var ev=it.ev;if(!ev||ev.s==='unknown'){st.un++;return}
         var rec={s:ev.s,at:td},jr=judged[it.k];
@@ -1083,7 +1084,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
       if(!auto)put('查核中… '+Math.min(i+5,todo.length)+' / '+todo.length);
     }
     chkBusy=false;
-    if(only){chkNow='';if(st.un)chkErr[(isW?'w:'+only:'p:'+only).toLowerCase()]='這次連不上辭典，請稍後再試。'}put((auto?'自動':'')+(chkStop?'已停止，前面查過的都已存好（再按一次會接著查）。本輪預計 ':'查核完成：')+todo.length+' 個（Wiktionary 有條目 '+st.yes+'、查無 '+st.no+(st.un?'、這次連不上 '+st.un+'，下次會再試':'')+'）'+(noS?'；Claude 判讀這次沒開成，只做了條目對照':'；對照辭典判讀，有疑 '+st.bad+' 個')+(st.filled?'；由辭典補上 '+st.filled+' 個欄位':'')+(st.fixed?'；自動修正 '+st.fixed+' 個先前由 Claude 補的欄位':'')+'。');
+    if(only){chkNow='';if(st.un)chkErr[(isW?'w:'+only:'p:'+only).toLowerCase()]='這次連不上辭典，請稍後再試。'}put((auto?'自動':'')+(chkStop?'已停止，前面查過的都已存好（再按一次會接著查）。本輪預計 ':'查核完成：')+todo.length+' 個（Wiktionary 有條目 '+st.yes+'、查無 '+st.no+(st.un?'、這次連不上 '+st.un+'，下次會再試':'')+'）'+''+(st.filled?'；由辭典補上 '+st.filled+' 個欄位':'')+(st.fixed?'；自動修正 '+st.fixed+' 個先前由 Claude 補的欄位':'')+'。');
     rd();
   }
   function wkMarkOld(k,w){var v=wkc[k];if(v==='yes')return '<span class="sm2">一鍵查核：Wiktionary 有此條目 ✓</span>';if(v==='no')return '<span class="sm2">一鍵查核：Wiktionary 查無此條（不代表錯，請自己查）：'+dictLinks(w)+'</span>';return ''}
@@ -1112,20 +1113,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
       for(var i=0;i<n;i++)tray.push(pool[i]);
       save('tray',tray);moreMsg='從備選區加了 '+n+' 個已核對過的新詞。';renderToday();return;
     }
-    moreBusy=true;moreMsg='備選區是空的，請 Claude 想幾個新詞…';renderToday();
-    var got=0,tries=0,want=3;
-    try{
-      while(got<want&&tries<8){
-        tries++;
-        var x=await askWord(),k=String(x.w).toLowerCase();
-        if(hasWord(x.w)||tray.indexOf(k)>=0||wskip.indexOf(k)>=0||xpool[k])continue;
-        var ckw=await checkWik(x.w);if(ckw==='no')continue;if(ckw==='yes')x.wk=1;
-        x.src='Claude 想的新詞（未對照辭典）';xpool[k]=x;tray.push(k);got++;
-        save('xpool',xpool);save('tray',tray);moreMsg='已加 '+got+' 個…';renderToday();
-      }
-      moreMsg=got?'請 Claude 想了 '+got+' 個新詞（未對照辭典，請用下方連結自己核對）。':'這次沒有拿到新詞，再按一次試試。';
-    }catch(err){moreMsg=got?'已加 '+got+' 個，之後停下：'+wErr(err):wErr(err)}
-    moreBusy=false;renderToday();
+    moreMsg='備選區目前沒有新詞了，之後有新詞會自動補上。';renderToday();
   }
   function startSes(){
     var q=buildQueue();var keys=q.due.concat(q.nw).map(function(u){return u.key});
@@ -1320,9 +1308,8 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
       (pk.w?'<b>'+esc(pk.w.w)+'</b>（'+esc(pk.w.z||'')+'）':'')+(pk.w&&pk.c?' 與 ':'')+(pk.c?'<b>'+esc(pk.c.t)+'</b>（'+esc(pk.c.z||'')+'）':'')+'。</p></div>'+
       '<textarea id="dessay" placeholder="在這裡寫…" aria-label="今日小作文"></textarea>'+
       '<div class="meta"><span id="dwc">0 字</span><span id="dused"></span></div>'+
-      '<div class="row"><button class="btn" data-e="redraw">再抽一題</button><button class="btn" data-e="dai"'+(genBusy?' disabled':'')+'>'+(genBusy?'Claude 出題中…':'請 Claude 出新題')+'</button><button class="btn" data-e="dcopy">複製，貼給 Claude 批改</button></div>'+
-      (genMsg?'<div class="fb">'+esc(genMsg)+'</div>':'')+
-      '<p class="sm2" style="margin:8px 0 0">「再抽一題」從題庫換；「請 Claude 出新題」每次產生一題全新的。寫到一半的內容會跟著題目保存。</p>';
+      '<div class="row"><button class="btn" data-e="redraw">再抽一題</button><button class="btn" data-e="dcopy">複製，貼給 Claude 批改</button></div>'+
+      '<p class="sm2" style="margin:8px 0 0">寫到一半的內容會跟著題目保存。</p>';
     var ta=$('#dessay');ta.value=dtxt.t;
     window.__dpk=pk;updateDaily();
   }
@@ -1334,7 +1321,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     $('#dwc').textContent=wds+' 字（目標 80–120）';$('#dused').textContent=u.join('　');
     dtxt={d:today()+'#'+dq.n,t:txt};save('dtxt',dtxt);
   }
-  var essayReg='口語',lp=null,genBusy=false,genMsg='';
+  var essayReg='口語',lp=null;
   function lpS(){if(!lp)lp=load('lp',{});return lp}
   function curPrompt(){
     var s=lpS()[essayReg],pool=PROMPTS[essayReg];
@@ -1346,19 +1333,6 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     var s=lpS()[essayReg]||{i:0},n=PROMPTS[essayReg].length,j=s.i;
     if(n>1){do{j=Math.floor(Math.random()*n)}while(j===s.i&&!s.ai)}
     lp[essayReg]={i:j};save('lp',lp);
-  }
-  function parseObj(t){t=String(t||'').trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();try{return JSON.parse(t)}catch(e){var m=t.match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0])}catch(e2){}}}return null}
-  async function genPrompt(kind){
-    if(typeof claude==='undefined'||!claude.use)throw {code:'unavailable'};
-    var sample=await claude.use('sample');if(!sample)throw {code:'unavailable'};
-    var ctx=kind==='daily'?'a short everyday writing task of 80-120 words (a diary entry, a message, a short story or a short opinion)':
-      ({'口語':'a personal, spoken-style writing task of 150-200 words, like an IELTS Speaking Part 2 cue card','商務':'a realistic workplace email or message task of 150-200 words','學術':'an IELTS Writing Task 2 style essay question, or an academic writing task, of 150-200 words'})[essayReg];
-    var avoid=kind==='daily'?SITU.map(function(x){return x[1]}):PROMPTS[essayReg].map(function(x){return x[0]});
-    var prompt='Create ONE new English writing prompt for a Traditional Chinese speaker preparing for IELTS: '+ctx+'. Pick a fresh, specific topic, different from all of these: '+JSON.stringify(avoid)+'. Random seed: '+Date.now()+'. Return ONLY JSON, no markdown: {"q":"the prompt in English","r":"繁體中文，一句話說明要寫哪些重點","tag":"日記|書信|敘事|論述|商務"}';
-    var res=await sample(prompt,{modelTier:'default'});
-    var d=parseObj(res&&res.text);
-    if(!d||!d.q)throw {code:'parse'};
-    return d;
   }
   function essayPool(){return all().filter(function(c){return c.r===essayReg||c.r==='通用'})}
   function renderEssay(){
@@ -1373,8 +1347,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
       '<textarea id="essay" placeholder="在這裡寫作文…" aria-label="作文內容"></textarea>'+
       '<div class="meta"><span id="wc">0 字</span><span id="used">用到 0 / '+essayPool().length+'</span></div>'+
       '<div class="chips" id="chips"></div>'+
-      '<div class="row"><button class="btn" data-e="lnext">換一題</button><button class="btn" data-e="lai"'+(genBusy?' disabled':'')+'>'+(genBusy?'Claude 出題中…':'請 Claude 出新題')+'</button></div>'+
-      (genMsg?'<div class="fb">'+esc(genMsg)+'</div>':'')+
+      '<div class="row"><button class="btn" data-e="lnext">換一題</button></div>'+
       '<div class="row"><button class="btn" data-e="copy">複製全文，貼給 Claude 批改</button></div>';
     var ta=$('#essay');ta.value=draft;updateEssay();
   }
@@ -1394,20 +1367,8 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
   $('#p-essay').addEventListener('input',function(e){if(e.target.id==='essay')updateEssay();if(e.target.id==='dessay')updateDaily()});
   $('#p-essay').addEventListener('click',function(e){
     var em=e.target.closest('[data-emode]');
-    if(em){essayMode=em.getAttribute('data-emode');genMsg='';renderEssay();return}
-    if(e.target.closest('button[data-e="lnext"]')){nextPrompt();genMsg='';renderEssay();return}
-    var ga=e.target.closest('button[data-e="lai"],button[data-e="dai"]');
-    if(ga){
-      if(genBusy)return;
-      var kind=ga.getAttribute('data-e')==='dai'?'daily':'long';
-      genBusy=true;genMsg='';renderEssay();
-      genPrompt(kind).then(function(d){
-        if(kind==='daily'){dq.n++;save('dq',dq);save('dai',{k:today()+'#'+dq.n,s:[d.tag||'敘事',d.q]})}
-        else{var s0=lpS()[essayReg]||{i:0};lp[essayReg]={i:s0.i,ai:{q:d.q,r:d.r||''}};save('lp',lp)}
-      }).catch(function(err){genMsg=(err&&(err.code==='unavailable'||err.code==='not_granted'))?'這裡目前不能直接請 Claude 出題，先用「換一題／再抽一題」從題庫換。':(err&&err.code==='rate_limited'?'請求太頻繁了，稍等一下再試。':'這次沒拿到題目，再按一次試試。')})
-        .then(function(){genBusy=false;renderEssay()});
-      return;
-    }
+    if(em){essayMode=em.getAttribute('data-emode');renderEssay();return}
+    if(e.target.closest('button[data-e="lnext"]')){nextPrompt();renderEssay();return}
     var rd=e.target.closest('button[data-e="redraw"]');
     if(rd){dq.n++;save('dq',dq);renderEssay();return}
     var dc=e.target.closest('button[data-e="dcopy"]');
@@ -1422,92 +1383,9 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     catch(err){ta.select();done('請手動複製')}
   });
 
-  /* ---------- before / after comparison ---------- */
-  var COMP_BASE=[{
-    id:'s1',title:'碩士研究的挑戰',date:'2026-11-16',
-    orig:`The most challenging work will absolutely be complete my master degree. Since my professor/supervisor and I has totally different mindset on research. We have discussed to expand a brand new topic that her lab never done before. I was intrigued by "Multi-Objective optimization" at that time. Nevertheless, it required enormous math acknowledge and coding skill, which is not trivial for me honestly. I study many papers for optimization, and code for like around the clock. Occasionally, I'll have a rest to reset my brain. I often vibe out with my girlfriend or attending volleyball, baseball, hiking, you name it. Sometimes I'm fascinated to video games and like throwing pity party to myself in sudden. Cuz like though my parents are beating up on me, really tough and frustrated. Doing all this kind of research, tapping into Python and abundants of cool mathematics, eventually manifested a great model really brings me to pleasure. And my abstract thing took off during these hard time, I feel so glad for me I had learned several models to dive into all types of problems, and also planning your daily routine, pressure management.`,
-    rev:`The most challenging thing I've done is completing my master's degree. My supervisor and I have totally different mindsets about research, so we decided to expand into a brand-new topic her lab had never worked on. I was intrigued by multi-objective optimization at the time. Nevertheless, it required enormous mathematical knowledge and coding skills, which was not trivial for me, honestly. I read many papers on optimization and coded around the clock. Occasionally, I took a break to reset my brain. I often vibed out with my girlfriend, went to volleyball and baseball games, or went hiking, you name it. Sometimes I got absorbed in video games, or suddenly threw myself a pity party, because it felt as though my parents were beating up on me. It was tough and frustrating. But by tapping into Python and plenty of cool mathematics, I eventually built a great model, which brought me real joy. My research took off during those hard times, and I'm so glad I had learned several models to dive into all kinds of problems. I also learned to plan my daily routine and manage pressure.`,
-    notes:['題目問過去的經驗，全文統一用過去式。','I and my supervisor has → have；math acknowledge → mathematical knowledge。','fascinated to → fascinated by；in sudden → suddenly；throwing pity party to myself → threw myself a pity party。','「tapping into…, eventually manifested…」缺主詞，補上 I，避免懸垂修飾。','manifest 偏向意念成真；做出模型用 built 更自然。','人稱前後一致：your daily routine → my daily routine。']
-  }];
-  var compSel='s1',compView='diff';
-  function allComps(){return COMP_BASE.concat(comps)}
-  function toks(s){return String(s||'').replace(/\s+/g,' ').trim().split(' ').filter(Boolean)}
-  function diffOps(a,b){
-    var n=a.length,m=b.length,dp=[],i,j;
-    for(i=0;i<=n;i++)dp.push(new Uint16Array(m+1));
-    for(i=n-1;i>=0;i--)for(j=m-1;j>=0;j--)dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
-    var ops=[];i=0;j=0;
-    while(i<n&&j<m){
-      if(a[i]===b[j]){ops.push(['eq',a[i]]);i++;j++}
-      else if(dp[i+1][j]>=dp[i][j+1]){ops.push(['del',a[i]]);i++}
-      else{ops.push(['ins',b[j]]);j++}
-    }
-    while(i<n){ops.push(['del',a[i++]])}
-    while(j<m){ops.push(['ins',b[j++]])}
-    return ops;
-  }
-  function docBlock(title,hint,html){return '<div class="doc"><div class="doc-h"><b>'+title+'</b><span>'+hint+'</span></div><p>'+html+'</p></div>'}
-  function renderComp(){
-    var el=$('#p-comp'),list=allComps();
-    if(!list.some(function(c){return c.id===compSel}))compSel=list[0].id;
-    var c=list.filter(function(x){return x.id===compSel})[0];
-    var a=toks(c.orig),b=toks(c.rev),ops=diffOps(a,b),oh=[],rh=[],groups=0,prev='eq';
-    ops.forEach(function(o){
-      if(o[0]==='eq'){oh.push(esc(o[1]));rh.push(esc(o[1]))}
-      else if(o[0]==='del'){oh.push('<del>'+esc(o[1])+'</del>')}
-      else{rh.push('<ins>'+esc(o[1])+'</ins>')}
-      if(o[0]!=='eq'&&prev==='eq')groups++;
-      prev=o[0]==='eq'?'eq':'x';
-    });
-    var vs=all(),uo=vs.filter(function(v){return rxOf(v).test(c.orig)}).length,ur=vs.filter(function(v){return rxOf(v).test(c.rev)}).length;
-    var html='<div class="chips" style="margin-top:0">';
-    list.forEach(function(x){html+='<button class="chip pk'+(x.id===compSel?' on':'')+'" data-pick="'+esc(x.id)+'">'+esc(x.title)+' · '+esc(x.date)+'</button>'});
-    html+='</div>'+
-      '<div class="stats"><div class="stat"><b>'+groups+'</b><span>修改處</span></div>'+
-      '<div class="stat"><b>'+uo+' → '+ur+'</b><span>片語庫說法</span></div>'+
-      '<div class="stat"><b>'+a.length+' → '+b.length+'</b><span>字數</span></div></div>'+
-      '<div class="seg" role="group" aria-label="檢視方式" style="margin-top:14px">'+
-      [['diff','標記對照'],['orig','只看原稿'],['rev','只看修改版']].map(function(v){return '<button data-view="'+v[0]+'" aria-pressed="'+(compView===v[0])+'">'+v[1]+'</button>'}).join('')+'</div>';
-    if(compView==='diff')html+=docBlock('原稿','刪除標紅',oh.join(' '))+docBlock('修改版','新增標綠',rh.join(' '));
-    else if(compView==='orig')html+=docBlock('原稿','',esc(c.orig));
-    else html+=docBlock('修改版','',esc(c.rev));
-    if(c.notes&&c.notes.length)html+='<div class="fb"><b>這次學到的</b><ul>'+c.notes.map(function(n){return '<li>'+esc(n)+'</li>'}).join('')+'</ul></div>';
-    if(c.id!=='s1')html+='<div class="row"><button class="btn" data-cdel="'+esc(c.id)+'">刪除這組對比</button></div>';
-    html+='<details class="add"><summary>新增一組對比</summary><form id="compForm" autocomplete="off">'+
-      '<label for="c-t">標題<input type="text" id="c-t" placeholder="e.g. 週間作文"></label>'+
-      '<label for="c-o">原稿<textarea id="c-o" required></textarea></label>'+
-      '<button class="btn" type="button" data-fill="1">帶入作文區的草稿</button>'+
-      '<label for="c-r">修改版<textarea id="c-r" required></textarea></label>'+
-      '<label for="c-n">學到的重點（一行一點，可不填）<textarea id="c-n" style="min-height:80px"></textarea></label>'+
-      '<button class="btn primary" type="submit">儲存對比</button></form></details>';
-    el.innerHTML=html;
-  }
-  $('#p-comp').addEventListener('click',function(e){
-    var p=e.target.closest('[data-pick]');
-    if(p){compSel=p.getAttribute('data-pick');renderComp();return}
-    var v=e.target.closest('[data-view]');
-    if(v){compView=v.getAttribute('data-view');renderComp();return}
-    var d=e.target.closest('[data-cdel]');
-    if(d){var id=d.getAttribute('data-cdel');comps=comps.filter(function(x){return x.id!==id});save('comps',comps);compSel='s1';renderComp();return}
-    if(e.target.closest('[data-fill]')){$('#c-o').value=draft||''}
-  });
-  $('#p-comp').addEventListener('submit',function(e){
-    e.preventDefault();
-    var o=$('#c-o').value.trim(),r=$('#c-r').value.trim();if(!o||!r)return;
-    var id='c'+Date.now();
-    comps.push({id:id,title:$('#c-t').value.trim()||('作文 '+today()),date:today(),orig:o,rev:r,
-      notes:$('#c-n').value.split('\n').map(function(s){return s.trim()}).filter(Boolean)});
-    save('comps',comps);compSel=id;compView='diff';renderComp();
-  });
-
   /* ---------- inbox: plain (black-pen) phrases waiting for an upgrade ---------- */
   var busy={},ibMsg='';
   function saveInbox(){save('inbox',inbox)}
-  function parseJson(t){
-    t=String(t||'').trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
-    try{return JSON.parse(t)}catch(e){var m=t.match(/\[[\s\S]*\]/);if(m){try{return JSON.parse(m[0])}catch(e2){}}}
-    return null;
-  }
   function cleanOpt(o){
     var r=REGS.indexOf(o&&o.r)>=0?o.r:'通用';
     return {t:String((o&&o.t)||'').trim(),z:String((o&&o.z)||'').trim(),r:r,e:String((o&&o.e)||'').trim(),note:String((o&&o.note)||'').trim()};
@@ -1529,51 +1407,16 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     if((it.sug||[]).length)it.done=true;
     return n;
   }
-  function errText(err){
-    var c=err&&err.code;
-    if(c==='unavailable'||c==='not_granted')return '這個環境目前不能直接問 Claude。請改按「複製清單」，貼到對話裡。';
-    if(c==='rate_limited')return '請求太頻繁了，稍等一下再試。';
-    return '沒有取得可用的回覆。可以再按一次，或改用「複製清單」貼到對話裡。';
-  }
-  async function askClaude(items){
-    if(typeof claude==='undefined'||!claude.use)throw {code:'unavailable'};
-    var sample=await claude.use('sample');
-    if(!sample)throw {code:'unavailable'};
-    var prompt='You are an English coach for a Traditional Chinese speaker who wants natural spoken, business and academic English. '+
-      'For each plain phrase below, give 2 to 4 more natural or more advanced alternatives. '+
-      'Return ONLY a JSON array with no markdown. Format: '+
-      '[{"id":"<id>","options":[{"t":"the expression","z":"繁體中文意思","r":"口語|商務|學術|通用","e":"one short example sentence that contains the expression","note":"繁體中文，一句話說明語氣或用法差異"}]}]. '+
-      'Phrases: '+JSON.stringify(items.map(function(i){return {id:i.id,phrase:i.p}}));
-    var res=await sample(prompt,{modelTier:'default'});
-    var data=parseJson(res&&res.text);
-    if(!Array.isArray(data))throw {code:'parse'};
-    return data;
-  }
-  async function runAsk(ids){
-    var items=inbox.filter(function(i){return ids.indexOf(i.id)>=0});
-    if(!items.length)return;
-    ids.forEach(function(id){busy[id]=true});ibMsg='';renderInbox();
-    try{
-      var data=await askClaude(items);
-      data.forEach(function(d){
-        var it=inbox.filter(function(i){return i.id===d.id})[0];
-        if(it&&Array.isArray(d.options)){it.sug=d.options.slice(0,4).map(cleanOpt).filter(function(o){return o.t})}
-      });
-      saveInbox();
-    }catch(err){ibMsg=errText(err)}
-    ids.forEach(function(id){delete busy[id]});renderInbox();
-  }
   function renderInbox(){
     var el=$('#p-inbox'),pend=inbox.filter(function(i){return !i.done}),done=inbox.filter(function(i){return i.done});
     var html='<form id="ibForm" class="ibform" autocomplete="off"><input type="text" id="i-p" placeholder="寫下黑筆說法，例如 very strong" aria-label="黑筆說法">'+
       '<button class="btn primary" type="submit" style="flex:0 0 auto">加入</button></form>';
     if(ibMsg)html+='<div class="fb" style="margin-top:0;margin-bottom:10px">'+esc(ibMsg)+'</div>';
     if(!pend.length){
-      html+='<p class="empty">想到黑筆說法就先記在這裡，不用急著找紅筆。累積幾個之後，一次問 Claude 要升級說法。</p>';
+      html+='<p class="empty">想到黑筆說法就先記在這裡，不用急著找紅筆。累積幾個之後，按「複製清單」貼到 Claude 的對話裡要升級說法。</p>';
     }else{
-      var anyBusy=Object.keys(busy).length>0;var nSug=0;pend.forEach(function(i){(i.sug||[]).forEach(function(o){if(!o.added)nSug++})});
-      html+='<div class="row" style="margin-top:0"><button class="btn primary" data-ib="askall"'+(anyBusy?' disabled':'')+'>全部問 Claude（'+pend.length+'）</button>'+
-        (nSug?'<button class="btn primary" data-ib="adoptall">全部採納（'+nSug+' 個建議）</button>':'')+'<button class="btn" data-ib="copy">複製清單</button></div>';
+      var nSug=0;pend.forEach(function(i){(i.sug||[]).forEach(function(o){if(!o.added)nSug++})});
+      html+='<div class="row" style="margin-top:0">'+(nSug?'<button class="btn primary" data-ib="adoptall">全部採納（'+nSug+' 個建議）</button>':'')+'<button class="btn" data-ib="copy">複製清單</button></div>';
       pend.forEach(function(i){
         var anyAdded=(i.sug||[]).some(function(o){return o.added});
         html+='<div class="ib"><div class="ib-h"><span class="ib-p">'+esc(i.p)+'</span>'+
@@ -1583,8 +1426,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
             (o.e?'<span class="sm2">'+esc(o.e)+'</span>':'')+(o.note?'<span class="sm2">'+esc(o.note)+'</span>':'')+
             '<button class="btn sm" data-ib="add" data-id="'+esc(i.id)+'" data-k="'+k+'"'+(o.added?' disabled':'')+'>'+(o.added?'已加入片語庫':'加入片語庫')+'</button></div>';
         });
-        html+='<div class="ib-acts">'+(busy[i.id]?'<span class="sm2">Claude 思考中…</span>':'<button class="btn sm" data-ib="ask" data-id="'+esc(i.id)+'">'+(i.sug?'重新問':'問 Claude')+'</button>')+
-          ((i.sug||[]).some(function(o){return !o.added})?'<button class="btn sm" data-ib="addall" data-id="'+esc(i.id)+'">全部加入</button>':'')+(anyAdded?'<button class="btn sm" data-ib="finish" data-id="'+esc(i.id)+'">完成</button>':'')+'</div></div>';
+        html+='<div class="ib-acts">'+((i.sug||[]).some(function(o){return !o.added})?'<button class="btn sm" data-ib="addall" data-id="'+esc(i.id)+'">全部加入</button>':'')+(anyAdded?'<button class="btn sm" data-ib="finish" data-id="'+esc(i.id)+'">完成</button>':'')+'</div></div>';
       });
     }
     if(done.length){
@@ -1610,8 +1452,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     var b=e.target.closest('[data-ib]');if(!b)return;
     var a=b.getAttribute('data-ib'),id=b.getAttribute('data-id');
     var it=inbox.filter(function(i){return i.id===id})[0];
-    if(a==='askall'){runAsk(inbox.filter(function(i){return !i.done}).map(function(i){return i.id}))}
-    else if(a==='ask'){runAsk([id])}
+    if(a==='noop'){}
     else if(a==='del'){inbox=inbox.filter(function(i){return i.id!==id});saveInbox();renderInbox()}
     else if(a==='finish'&&it){it.done=true;saveInbox();renderInbox()}
     else if(a==='addall'&&it){var n1=adoptItem(it);saveInbox();renderProg();ibMsg='已加入 '+n1+' 個升級說法（單字會放進單字庫）。';renderInbox()}
@@ -1635,64 +1476,11 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
   });
 
   /* ---------- word library ---------- */
-  var ORIGINS=['Old English','Ancient Greek','Latin','French','German','Japanese','Welsh','Portuguese','Italian','Scandinavian','a poetic neologism','an obscure archaic English word'];
   var wMsg='',wBusy=false,wGapOnly=false;
-  function parseObj(t){
-    t=String(t||'').trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
-    try{return JSON.parse(t)}catch(e){var m=t.match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0])}catch(e2){}}}
-    return null;
-  }
-  function wErr(err){
-    var c=err&&err.code;
-    if(c==='unavailable'||c==='not_granted')return '這個環境目前不能直接問 Claude。';
-    if(c==='rate_limited')return '請求太頻繁了，稍等一下再試。';
-    return '沒有取得可用的詞。再按一次試試。';
-  }
-  async function askWord(){
-    if(typeof claude==='undefined'||!claude.use)throw {code:'unavailable'};
-    var sample=await claude.use('sample');
-    if(!sample)throw {code:'unavailable'};
-    var origin=ORIGINS[Math.floor(Math.random()*ORIGINS.length)];
-    var have=words.map(function(x){return x.w}).concat(Object.keys(xpool||{})).slice(0,150).join(', ');
-    var prompt='Suggest ONE rare, evocative word for a vocabulary collector. Origin or category for this pick: '+origin+'. '+
-      'The collector likes words in the spirit of: facade, saudade, eleutheria, ailleurs, forelsket, eudaimonia, plaintive, creusa. '+
-      'Do not choose any word already collected: '+have+'. '+
-      'The word must be a real headword or well-attested loanword that can be found in Merriam-Webster, Wiktionary or Etymonline. Never invent a word. '+
-      'Be accurate; if you are unsure of an etymology, say less rather than guess. '+
-      'Return ONLY one JSON object with no markdown: '+
-      '{"w":"the word","l":"來源語言或年代，繁體中文","pr":"easy English respelling like sah-DAH-dee","z":"繁體中文意思","g":"short English definition","e":"one example sentence in English","n":"繁體中文，一到兩句詞源或趣味"}';
-    var res=await sample(prompt,{cache:false,modelTier:'default'});
-    var o=parseObj(res&&res.text);
-    if(!o||!o.w||!o.z)throw {code:'parse'};
-    var out={};['w','l','pr','z','g','e','n'].forEach(function(k){out[k]=String(o[k]||'').trim()});
-    out.src='Claude';
-    return out;
-  }
-  async function fillWord(word,zh,note){
-    if(typeof claude==='undefined'||!claude.use)throw {code:'unavailable'};
-    var sample=await claude.use('sample');
-    if(!sample)throw {code:'unavailable'};
-    var prompt='A vocabulary collector typed this word: "'+word+'"'+(zh?' (their note on meaning: '+zh+')':'')+'. '+
-      'If it looks like a misspelling of a real word, use the correct spelling and mention the correction in n. '+
-      'Be accurate; if unsure of the etymology, say less rather than guess. '+
-      'Return ONLY one JSON object with no markdown: '+
-      '{"w":"correct spelling","l":"來源語言或年代，繁體中文","pr":"easy English respelling","z":"繁體中文意思","g":"short English definition","e":"one example sentence in English","n":"繁體中文，一到兩句詞源或趣味"}';
-    var res=await sample(prompt,{cache:false,modelTier:'default'});
-    var o=parseObj(res&&res.text);
-    if(!o||!o.w||!o.z)throw {code:'parse'};
-    var out={};['w','l','pr','z','g','e','n'].forEach(function(k){out[k]=String(o[k]||'').trim()});
-    if(note)out.n=(out.n?out.n+' ':'')+'你的備註：'+note;
-    out.src='Claude 補全（未對照辭典）';
-    return out;
-  }
 
   /* ---------- Claude fill / batch / regenerate for the word library ---------- */
   var AIK=[['z','中文意思'],['e','例句'],['g','英文釋義'],['pr','發音'],['l','來源語言'],['n','詞源'],['pos','詞性'],['syn','同義詞'],['col','常見搭配']];
-  function progBar(lb,tot,blanks,nm,ver){var bad=blanks.filter(function(b){return b.length}).length,ok=tot-bad,pct=tot?Math.round(ok*100/tot):100,n=Math.round(pct/10),bar='',cnt={},i;for(i=0;i<10;i++)bar+=i<n?'█':'░';blanks.forEach(function(b){b.forEach(function(k){cnt[k]=(cnt[k]||0)+1})});var rows=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]}).map(function(k){return nm(k)+' 缺 '+cnt[k]}).join('・');return '<details style="margin:4px 0 8px"><summary style="cursor:pointer;font-variant-numeric:tabular-nums"><b>'+lb+'</b> '+bar+' '+pct+'%'+(ver!=null?'　辭典 '+ver+'/'+tot:'')+'</summary><p class="sm2" style="margin:6px 0 0">'+(rows||'全部補齊')+'</p></details>'}
   var AIBASIC=['z','e','g','pr','l','n'],AIADV=['pos','syn','col'],wStop=false;
-  var wProg={d:0,t:0},pProg={d:0,t:0};
-  function barHtml(p,id,lb){var det=p.t>0;return '<div class="pbar" role="progressbar" aria-label="'+lb+'"><span class="sm2"><span class="spin"></span>'+lb+'</span><div class="trk"><i id="'+id+'" class="'+(det?'':'ind')+'" style="'+(det?'width:'+Math.round(Math.min(p.d,p.t)*100/p.t)+'%':'')+'"></i></div></div>'}
-  function barSet(id,p){var e=$('#'+id);if(e&&p.t>0)e.style.width=Math.round(Math.min(p.d,p.t)*100/p.t)+'%'}
   function aiName(k){for(var i=0;i<AIK.length;i++)if(AIK[i][0]===k)return AIK[i][1];return k}
   function wLocked(x,k){if(k==='z'||k==='e')return false;var o=ETYM[String(x.w).toLowerCase()];return !!(o&&o[k]!==''&&o[k]!=null)}
   function minorMiss(x){return wBlank(x,AIADV).map(aiName)}
@@ -1705,96 +1493,6 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
       if((!v||!String(v).trim())&&!wLocked(x,k))out.push(k);
     });
     return out;
-  }
-  async function aiFillBatch(items){
-    if(typeof claude==='undefined'||!claude.use)throw {code:'unavailable'};
-    var sample=await claude.use('sample');
-    if(!sample)throw {code:'unavailable'};
-    var spec={z:'繁體中文意思',e:'one natural English example sentence containing the word',g:'short English definition',pr:'easy English respelling like sah-DAH-dee',l:'來源語言或年代，繁體中文',n:'繁體中文，一到兩句詞源或趣味',pos:'詞性，例如 n. / v. / adj.',syn:'2 to 4 English synonyms, comma separated',col:'2 to 3 common English collocations, comma separated'};
-    var prompt='You help a Traditional Chinese speaker build a vocabulary notebook. For each word, fill ONLY the fields listed in its "need". Field formats: '+JSON.stringify(spec)+'. '+
-      'Be accurate; if you are not sure of a field (especially etymology), return an empty string for it rather than guess. '+
-      'If "avoid" gives a current value for a field, write something clearly different from it. '+
-      'If a word looks misspelled, keep it under the same "w" and mention the correct spelling in n. '+
-      'Return ONLY a JSON array with no markdown: [{"w":"<word exactly as given>","z":"..."}] including only the needed fields. Words: '+
-      JSON.stringify(items.map(function(i){return {w:i.w,need:i.need,known:i.cur,avoid:i.avoid}}));
-    var res=await sample(prompt,{cache:false,modelTier:'default'});
-    var data=parseJson(res&&res.text);
-    if(!Array.isArray(data))throw {code:'parse'};
-    return data;
-  }
-  function aiApply(x,o,ks,over){
-    var n=[];
-    x.ai=x.ai||{};
-    ks.forEach(function(k){
-      if(wLocked(x,k))return;
-      var v=String(o&&o[k]!=null?o[k]:'').trim();if(!v)return;
-      if(over){x.prev=x.prev||{};var old=(k==='z'?x.uz:k==='e'?x.ue:x[k]);x.prev[k]=old==null?'':old}
-      if(k==='z')x.uz=v;else if(k==='e')x.ue=v;else x[k]=v;
-      x.ai[k]=today();n.push(k);
-    });
-    return n;
-  }
-  function aiNames(ks){return ks.map(aiName).join('、')}
-  async function wFillOne(ix){
-    var x=words[ix];if(!x)return;
-    var need=wBlank(x,AIBASIC.concat(AIADV));
-    if(!need.length){wMsg='「'+x.w+'」的欄位都有內容了。想換掉某個欄位，可用下方「重寫」。';renderDaily();return}
-    wBusy=true;wMsg='';renderDaily();
-    try{
-      var e=E(x),data=await aiFillBatch([{w:x.w,need:need,cur:{z:e.z||'',g:e.g||'',note:x.my||''}}]);
-      var o=data.filter(function(d){return d&&String(d.w).toLowerCase()===String(x.w).toLowerCase()})[0]||data[0],r=aiApply(x,o,need,false);
-      if(r.length){save('words',words);wMsg='Claude 已補上「'+x.w+'」的 '+aiNames(r)+'（未對照辭典）。'}
-      else wMsg='Claude 沒有回傳可用的內容，可以再按一次。';
-    }catch(err){wMsg=wErr(err)}
-    wBusy=false;renderDaily();
-  }
-  async function wBatch(scope){
-    var ks=scope==='basic'?AIBASIC:scope==='adv'?AIADV:AIBASIC.concat(AIADV),todo=[];
-    words.forEach(function(x){var need=wBlank(x,ks);if(need.length)todo.push({x:x,need:need})});
-    if(!todo.length){wMsg='所選欄位都有內容了，沒有需要補的。';renderDaily();return}
-    wProg={d:0,t:todo.length};wBusy=true;wStop=false;wMsg='批次補全中… 0 / '+todo.length;renderDaily();
-    var done=0,filled=0,failed=0;
-    try{
-      for(var i=0;i<todo.length&&!wStop;i+=6){
-        var batch=todo.slice(i,i+6);
-        try{
-          var data=await aiFillBatch(batch.map(function(t){var e=E(t.x);return {w:t.x.w,need:t.need,cur:{z:e.z||'',g:e.g||''}}}));
-          data.forEach(function(o){
-            var t=batch.filter(function(b){return o&&String(b.x.w).toLowerCase()===String(o.w).toLowerCase()})[0];
-            if(t&&aiApply(t.x,o,t.need,false).length)filled++;
-          });
-          save('words',words);
-        }catch(err){
-          if(err&&(err.code==='unavailable'||err.code==='not_granted'||err.code==='rate_limited'))throw err;
-          failed+=batch.length;
-        }
-        done+=batch.length;
-        var m=$('#wmsg');if(m)m.textContent='批次補全中… '+Math.min(done,todo.length)+' / '+todo.length;wProg.d=done;barSet('wbari',wProg);
-      }
-      wMsg=(wStop?'已停止。':'完成。')+'補了 '+filled+' 個單字'+(failed?'，另有 '+failed+' 個這次沒補成（可再按一次）':'')+'。內容未對照辭典。';
-    }catch(err){wMsg=(done?'已處理 '+done+' / '+todo.length+'，中途停下：':'')+wErr(err)}
-    wBusy=false;renderDaily();
-  }
-  async function wRegen(ix,which){
-    var x=words[ix];if(!x)return;
-    var ks=(which==='all'?['z','e','g','n','pos','syn','col']:[which]).filter(function(k){return !wLocked(x,k)});
-    if(!ks.length){wMsg='「'+x.w+'」這個欄位已由辭典核對過，不能重寫。';renderDaily();return}
-    wBusy=true;wMsg='';renderDaily();
-    try{
-      var e=E(x),avoid={};ks.forEach(function(k){if(e[k])avoid[k]=e[k]});
-      var data=await aiFillBatch([{w:x.w,need:ks,cur:{z:e.z||'',g:e.g||'',note:x.my||''},avoid:avoid}]);
-      var o=data.filter(function(d){return d&&String(d.w).toLowerCase()===String(x.w).toLowerCase()})[0]||data[0];
-      x.prev={};var r=aiApply(x,o,ks,true);
-      if(r.length){save('words',words);wMsg='已重寫「'+x.w+'」的 '+aiNames(r)+'。不滿意可按「復原」換回舊的。'}
-      else{x.prev=null;wMsg='Claude 沒有回傳可用的內容，舊內容沒有動。'}
-    }catch(err){wMsg=wErr(err)}
-    wBusy=false;renderDaily();
-  }
-  function wUndo(ix){
-    var x=words[ix];if(!x||!x.prev)return;
-    var ks=Object.keys(x.prev);
-    ks.forEach(function(k){var v=x.prev[k];if(k==='z')x.uz=v;else if(k==='e')x.ue=v;else x[k]=v;if(x.ai)delete x.ai[k]});
-    x.prev=null;save('words',words);wMsg='已復原「'+x.w+'」的 '+aiNames(ks)+'。';renderDaily();
   }
   function addWord(o){
     if(hasWord(o.w)){wMsg='「'+o.w+'」已經在收藏裡了。';return false}
@@ -1811,22 +1509,12 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
       '<label>例句<input type="text" class="we-e" value="'+esc(cur.e||'')+'"></label>'+
       '<label>我的筆記<input type="text" class="we-my" value="'+esc(x.my||'')+'"></label>'+
       '<div class="row"><button class="btn sm primary" type="button" data-w="save" data-i="'+i+'">儲存</button>'+
-      '<button class="btn sm" type="button" data-w="aifill" data-i="'+i+'"'+(wBusy?' disabled':'')+'>交給 Claude 補</button></div>'+
-      '<div class="row" style="align-items:center"><select class="we-rg" aria-label="要重寫的欄位" style="flex:1 1 auto;min-height:40px;width:auto"><option value="e">重寫例句</option><option value="z">重寫中文意思</option><option value="g">重寫英文釋義</option><option value="n">重寫詞源</option><option value="syn">重寫同義詞</option><option value="col">重寫搭配</option><option value="all">重寫以上全部</option></select>'+
-      '<button class="btn sm" type="button" data-w="regen" data-i="'+i+'"'+(wBusy?' disabled':'')+'>重寫</button>'+
-      (x.prev&&Object.keys(x.prev).length?'<button class="btn sm" type="button" data-w="undo" data-i="'+i+'">復原</button>':'')+'</div>'+
-      '<p class="sm2" style="margin:0">「補」只填空白；「重寫」會換掉所選欄位，換之前的內容可按「復原」找回。你的筆記不會被動。</p></div></details>';
+      '</div></div></details>';
   }
   function renderDaily(){
     var el=$('#p-daily'),html='<div class="count"><span>已收藏 '+words.length+' 個</span><span>'+(tray.length?'待收藏 '+tray.length+'（在「今日」）':'')+'</span></div>';
     if(dbState)html+='<p class="sm2" style="margin:0 0 8px">'+esc(dbState)+'</p>';
-    if(wBusy)html+=barHtml(wMsg.indexOf('批次補全中')===0?wProg:{d:0,t:0},'wbari','Claude 處理中，請稍候…');
     if(wMsg)html+='<div class="fb" id="wmsg" style="margin-top:0;margin-bottom:10px">'+esc(wMsg)+'</div>';
-    var blankN=0;words.forEach(function(x){if(wBlank(x,AIBASIC.concat(AIADV)).length)blankN++});
-    html+='<div class="prompt" style="margin-bottom:14px"><div class="tag red">批次補全</div>'+
-      progBar('單字',words.length,words.map(function(x){return wBlank(x,AIBASIC.concat(AIADV))}),aiName,words.filter(function(x){return E(x).v}).length)+
-      '<div class="row" style="margin-top:0;align-items:center"><select id="w-bscope" aria-label="補哪些欄位" style="flex:1 1 auto;min-height:44px;width:auto"><option value="all">全部空白欄位</option><option value="basic">意思・例句・釋義・發音・來源・詞源</option><option value="adv">詞性・同義詞・搭配</option></select>'+
-      (wBusy?'<button class="btn" type="button" data-w="stop">停止</button>':'<button class="btn primary" type="button" data-w="batch"'+(blankN?'':' disabled')+'>一鍵補全</button>')+'</div></div>';
     
     html+='<form id="wForm" autocomplete="off"><h2>新增單字（單字庫）</h2>'+
       '<label for="w-w">單字<input type="text" id="w-w" placeholder="e.g. Eleutheria"></label>'+
@@ -1883,11 +1571,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
   $('#p-daily').addEventListener('click',function(e){
     var b=e.target.closest('button[data-w]');if(!b)return;
     var a=b.getAttribute('data-w');
-    if(a==='check'){chkRun('w')}else if(a==='chkstop'){chkStop=true}else if(a==='fill'&&!wBusy){
-      var fw=$('#w-w').value.trim(),fz=$('#w-z').value.trim(),fn=$('#w-n').value.trim();
-      wBusy=true;wMsg='';renderDaily();
-      (fw?fillWord(fw,fz,fn):askWord().then(function(x){x.src='Claude 想的新詞（未對照辭典）';return x})).then(function(x){addWord(x)}).catch(function(err){wMsg=wErr(err)}).then(function(){wBusy=false;renderDaily()});
-    }else if(a==='save'){
+    if(a==='check'){chkRun('w')}else if(a==='chkstop'){chkStop=true}else if(a==='save'){
       var ix=+b.getAttribute('data-i'),w0=words[ix],box=b.closest('.wedit');
       if(w0&&box){
         var nz=box.querySelector('.we-z').value.trim(),ne=box.querySelector('.we-e').value.trim(),nm=box.querySelector('.we-my').value.trim();
@@ -1895,17 +1579,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
         save('words',words);colAdd(w0);wMsg='已儲存「'+w0.w+'」。';
       }
       renderDaily();
-    }else if(a==='aifill'&&!wBusy){
-      wFillOne(+b.getAttribute('data-i'));
-    }else if(a==='regen'&&!wBusy){
-      var bx=b.closest('.wedit'),sel=bx&&bx.querySelector('.we-rg');
-      wRegen(+b.getAttribute('data-i'),sel?sel.value:'e');
-    }else if(a==='undo'){
-      wUndo(+b.getAttribute('data-i'));
-    }else if(a==='batch'&&!wBusy){
-      var bs=$('#w-bscope');wBatch(bs?bs.value:'all');
-    }else if(a==='stop'){
-      wStop=true;
+
     }else if(a==='del'){
       var w=words[+b.getAttribute('data-i')];
       if(w){words.splice(+b.getAttribute('data-i'),1);delete srs['w:'+w.w.toLowerCase()];save('words',words);save('srs',srs);colDel(w);renderProg()}
@@ -1917,7 +1591,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
   function pTag(c){
     var h=chkLine('p',c.t)+wkMark('p:'+String(c.t).toLowerCase(),c.t)+tgHtml(c.tg)+(c.ipa?'<span class="ipa">/'+esc(c.ipa)+'/'+(c.ck&&c.ck.pr==='ok'?'':'')+'</span>':'');
     var st=function(k){return {ok:'✓',fix:'已修正',unk:'查無來源'}[k]||k};
-    if(!c.ck)return h+((c.g||c.us)?'<details class="pd"><summary>釋義・用法</summary>'+(c.g?'<span><b>釋義</b>：'+esc(c.g)+'</span>':'')+(c.us?'<span><b>用法</b>：'+esc(c.us)+'</span>':'')+'</details>':'')+(pBlank(c).length?'<span class="e none">尚缺：'+esc(pBlank(c).map(function(k){return PFL[k]}).join('、'))+'（可按「一鍵補全」，未對照辭典）</span>':'');
+    if(!c.ck)return h+((c.g||c.us)?'<details class="pd"><summary>釋義・用法</summary>'+(c.g?'<span><b>釋義</b>：'+esc(c.g)+'</span>':'')+(c.us?'<span><b>用法</b>：'+esc(c.us)+'</span>':'')+'</details>':'')+(pBlank(c).length?'<span class="e none">尚缺：'+esc(pBlank(c).map(function(k){return PFL[k]}).join('、'))+'</span>':'');
     var L={us:'用法',et:'由來',sh:'流變',ex:'例句',pr:'發音',tg:'標籤'},p=[];
     ['us','et','sh','ex','pr','tg'].forEach(function(k){p.push(L[k]+' '+(c.ck[k]?st(c.ck[k]):'待核對'))});
     var b=h+'<details class="pd"><summary>用法・由來・核對（'+esc(p.join(' · '))+'）'+(c.pt?'<span class="mk">＊</span>':'')+'</summary>';
@@ -1938,55 +1612,10 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
   var dMsg='',pBusy=false,pStop=false,pbMsg='',pGapOnly=false;
   var PFL={z:'中文意思',e:'例句',g:'英文釋義',us:'用法',p:'原本的說法'};
   function pBlank(c){return PFK.filter(function(k){return !String(c[k]||'').trim()})}
-  async function pFillBatch(items){
-    if(typeof claude==='undefined'||!claude.use)throw {code:'unavailable'};
-    var sample=await claude.use('sample');
-    if(!sample)throw {code:'unavailable'};
-    var spec={z:'繁體中文意思，簡短',e:'one natural English example sentence that uses the phrase',g:'short English definition',us:'繁體中文，一句用法說明（語氣、場合、常見搭配或句型）',p:'a plain, simpler English way to say the same thing'};
-    var prompt='You help a Traditional Chinese speaker build a notebook of natural English phrases. For each phrase, fill ONLY the fields listed in its "need". Field formats: '+JSON.stringify(spec)+'. '+
-      'Use "known" for context so your answers match the intended meaning. Be accurate; if you are not sure of a field, return an empty string for it rather than guess. '+
-      'Return ONLY a JSON array with no markdown: [{"t":"<phrase exactly as given>","z":"..."}] including only the needed fields. Phrases: '+
-      JSON.stringify(items.map(function(i){return {t:i.t,need:i.need,known:i.cur}}));
-    var res=await sample(prompt,{cache:false,modelTier:'default'});
-    var data=parseJson(res&&res.text);
-    if(!Array.isArray(data))throw {code:'parse'};
-    return data;
-  }
-  async function pBatch(){
-    var todo=[];all().forEach(function(c){var need=pBlank(c);if(need.length)todo.push({c:c,need:need})});
-    if(!todo.length){pbMsg='所有片語的欄位都有內容了，沒有需要補的。';renderDeck();return}
-    pProg={d:0,t:todo.length};pBusy=true;pStop=false;pbMsg='批次補全中… 0 / '+todo.length;renderDeck();
-    var done=0,filled=0,failed=0;
-    try{
-      for(var i=0;i<todo.length&&!pStop;i+=8){
-        var batch=todo.slice(i,i+8);
-        try{
-          var data=await pFillBatch(batch.map(function(t){var c=t.c;return {t:c.t,need:t.need,cur:{z:c.z||'',p:c.p||'',e:c.e||'',r:c.r||''}}}));
-          data.forEach(function(o){
-            var t=batch.filter(function(b){return o&&String(b.c.t).toLowerCase()===String(o.t).toLowerCase()})[0];if(!t)return;
-            var k=String(t.c.t).toLowerCase(),slot=pai[k]||{},n=0;
-            t.need.forEach(function(f){var v=String(o[f]!=null?o[f]:'').trim();if(v&&!slot[f]){slot[f]=v;n++}});
-            if(n){pai[k]=slot;filled++}
-          });
-          save('pai',pai);
-        }catch(err){
-          if(err&&(err.code==='unavailable'||err.code==='not_granted'||err.code==='rate_limited'))throw err;
-          failed+=batch.length;
-        }
-        done+=batch.length;
-        var m=$('#pmsg');if(m)m.textContent='批次補全中… '+Math.min(done,todo.length)+' / '+todo.length;pProg.d=done;barSet('pbari',pProg);
-      }
-      pbMsg=(pStop?'已停止。':'完成。')+'補了 '+filled+' 個片語'+(failed?'，另有 '+failed+' 個這次沒補成（可再按一次）':'')+'。內容未對照辭典。';
-    }catch(err){pbMsg=(done?'已處理 '+done+' / '+todo.length+'，中途停下：':'')+wErr(err)}
-    pBusy=false;qz=null;renderDeck();
-  }
   function renderDeck(){
     var el=$('#p-deck'),a=all();
     var blankP=a.filter(function(c){return pBlank(c).length}).length;
-    var html='<div class="prompt" style="margin-bottom:14px"><div class="tag red">批次補全</div>'+
-      progBar('片語',a.length,a.map(pBlank),function(k){return {z:'中文意思',e:'例句',g:'英文釋義',us:'用法',p:'原本的說法'}[k]||k})+
-      (pBusy?barHtml(pProg,'pbari','Claude 補全中…'):'')+(pbMsg?'<div class="fb" id="pmsg" style="margin-top:0;margin-bottom:10px" role="status">'+esc(pbMsg)+'</div>':'')+
-      '<div class="row" style="margin-top:0">'+(pBusy?'<button class="btn" type="button" data-pb="stop">停止</button>':'<button class="btn primary" type="button" data-pb="batch"'+(blankP?'':' disabled')+'>一鍵補全</button>')+'</div></div>';
+    var html='';
     
     html+='<form id="addForm" autocomplete="off"><h2>新增片語（片語庫）</h2>'+
       '<label for="f-p">原本的說法（黑筆）<input type="text" id="f-p" placeholder="e.g. very strong"></label>'+
@@ -2030,292 +1659,14 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
   });
   $('#p-deck').addEventListener('click',function(e){
     var pb=e.target.closest('button[data-pb]');
-    if(pb){var act=pb.getAttribute('data-pb');if(act==='check')chkRun('p');else if(act==='chkstop')chkStop=true;else if(act==='batch'&&!pBusy)pBatch();else if(act==='stop')pStop=true;return}
+    if(pb){var act=pb.getAttribute('data-pb');if(act==='check')chkRun('p');else if(act==='chkstop')chkStop=true;return}
     var b=e.target.closest('button[data-del]');if(!b)return;
     var i=+b.getAttribute('data-del'),c=custom[i];if(!c)return;
     delete known[c.t];delete srs['p:'+c.t.toLowerCase()];custom.splice(i,1);
     save('custom',custom);save('known',known);save('srs',srs);qz=null;renderProg();renderDeck();
   });
 
-  /* ---------- knowledge graph (read-only view over words + phrases) ---------- */
-var gs={color:'r',scope:'p',st:{w:{hubs:{lang:true,root:true,sc:true},color:'mast'}},hubs:{ser:true,sc:true},sel:null,focus:'',busy:false,msg:'',grav:9,rep:150,fitPending:true,ticks:0},gsim=null,gpos={},gNodes={},serLab={},gzoom=null,gsvg=null,gnodes=[],gW=0,gH=0,cmCur={};
-var GCFG={
-  p:{hubs:[['ser','同義系列'],['sc','情境']],cols:[['r','場合'],['ty','語言單位'],['cf','難度'],['mast','掌握度']]},
-  w:{hubs:[['lang','字源'],['root','構詞'],['sc','主題']],cols:[['mast','掌握度'],['ty','性質'],['l','來源語言'],['r','場合']]}
-};
-var GHUB=GCFG.p.hubs;
-var GCOL=GCFG.p.cols;
-var GPAL=['#3b78a8','#e08a1e','#3f9b5f','#8a5fc0','#d1477f','#1fb5c9','#8b6b3d','#c9b037'],GOTHER='#7d8794',GNONE='#c3c7cc';
-var GMAST={'新':'#9aa0a6','學習中':'#d98a2b','已掌握':'#4b9a73'};
-var GCEFRO=['A1','A2','B1','B2','C1','C2'],GCEFR={A1:'#d6e6f2',A2:'#b0cfe6',B1:'#86b4d6',B2:'#5b95c2',C1:'#37739f',C2:'#1d4f78'};
-var GSC=['日常生活','旅行與交通','餐飲','職場與商務','科技','學術與研究','醫療健康','情感與人際','自然與環境','文學與藝術','抽象思辨'];
-var GTH=['情感與關係','自然與天候','時間與記憶','光影與聲音','旅行與遠方','文學與藝術','神話與歷史','抽象思辨','日常生活','社會與權力'];
-function gList(){return gs.scope==='w'?GTH:GSC}
-function gLangs(l){return String(l||'').split(/→|->|←/).map(function(x){return gLang(x)}).filter(function(x){return x&&x!=='自行輸入'})}
-function gSwitch(sc){
-  if(sc===gs.scope)return;
-  gs.st[gs.scope]={hubs:gs.hubs,color:gs.color};
-  gs.scope=sc;var st=gs.st[sc];gs.hubs=st.hubs;gs.color=st.color;GHUB=GCFG[sc].hubs;GCOL=GCFG[sc].cols;
-  gs.sel=null;gs.focus='';gs.msg='';renderGraph();
-}
-function gMorph(t){var m=String(t).match(/^(字首|字根|字尾|詞素)\s*([^（(]+)/);return m?m[1]+' '+m[2].trim():''}
-function gEnrich(n){
-  var root=[],ty=[];
-  (n.tg||[]).forEach(function(t){var k=gMorph(t);if(k){if(root.indexOf(k)<0)root.push(k)}else{t=String(t);if(ty.indexOf(t)<0)ty.push(t)}});
-  var c=cls[n.id]||{};
-  n.root=root;n.ty=ty;n.cf=c.cf||'';n.sc=c.sc||[];n.lang=gLangs(n.l);
-}
-function gMeta(n){
-  var h='';
-  if(n.cf||n.sc.length)h+='<div style="margin-top:6px">'+(n.cf?'<span class="chip">難度 '+esc(n.cf)+'</span>':'')+n.sc.map(function(x){return '<span class="chip">'+esc(x)+'</span>'}).join('')+'<span class="sm2"> Claude 推定，未核對</span></div>';
-  if(n.root.length)h+='<div class="sm2" style="margin-top:4px">構詞：'+n.root.map(esc).join('、')+'</div>';
-  return h;
-}
-function gCover(){
-  var el=$('#gmsg');if(!el)return;
-  var it=gItems().filter(function(x){return x.kind===gs.scope}),n=it.length,cf=0,sc=0,rt=0,lg=0;
-  it.forEach(function(x){if(x.cf)cf++;if(x.sc.length)sc++;if(x.root.length)rt++;if(x.lang.length)lg++});
-  if(gs.busy)el.innerHTML='<span class="spin"></span>'+esc(gs.msg||'Claude 推定中…');else el.textContent=gs.msg||(gs.scope==='w'?('資料覆蓋：字源 '+lg+'/'+n+' · 構詞 '+rt+'/'+n+' · 主題 '+sc+'/'+n):('資料覆蓋：情境 '+sc+'/'+n+' · 難度 '+cf+'/'+n));
-}
-async function gClassify(){
-  if(gs.busy)return;
-  var todo=gItems().filter(function(x){return x.kind===gs.scope&&(gs.scope==='w'?!x.sc.length:(!x.cf||!x.sc.length))});
-  if(!todo.length){gs.msg='全部都有難度與情境了。';gCover();setTimeout(function(){gs.msg='';gCover()},5000);return}
-  gs.busy=true;
-  try{
-    if(typeof claude==='undefined'||!claude.use)throw {code:'unavailable'};
-    var sample=await claude.use('sample');
-    if(!sample)throw {code:'unavailable'};
-    var done=0,got=0;
-    for(var i=0;i<todo.length;i+=15){
-      var batch=todo.slice(i,i+15);
-      gs.msg='Claude 推定中… '+done+' / '+todo.length;gCover();
-      var prompt='You are classifying vocabulary for a Traditional Chinese speaker learning English. For each item give: '+
-        '"cf": the CEFR level most learners would place it at, exactly one of A1,A2,B1,B2,C1,C2 (rare, literary, archaic or borrowed words are C2); '+
-        '"sc": one or two scenarios chosen ONLY from this exact list: '+gList().join(', ')+'. '+
-        'Return ONLY a JSON array with no markdown, like [{"id":"<id>","cf":"B2","sc":["職場與商務"]}]. Items: '+
-        JSON.stringify(batch.map(function(x){return {id:x.id,t:x.label,z:(x.item.z||'')}}));
-      var res=await sample(prompt,{cache:false,modelTier:'default'});
-      var data=parseJson(res&&res.text);
-      if(!Array.isArray(data))throw {code:'parse'};
-      data.forEach(function(d){
-        if(!d||!batch.some(function(b){return b.id===d.id}))return;
-        var cf=gs.scope==='p'&&GCEFRO.indexOf(d.cf)>=0?d.cf:'';
-        var sc=(Array.isArray(d.sc)?d.sc:[]).filter(function(z){return gList().indexOf(z)>=0}).slice(0,2);
-        if(!cf&&!sc.length)return;
-        cls[d.id]={cf:cf,sc:sc,at:today()};got++;
-      });
-      save('cls',cls);done+=batch.length;
-    }
-    gs.msg=got?('已推定 '+got+' / '+done+' 筆。這是 Claude 的判斷，不是辭典資料。'):'Claude 沒有回傳可用的分類，請再試一次。';
-  }catch(err){gs.msg=errText(err)}
-  gs.busy=false;gDraw();gDetail();gCover();
-  setTimeout(function(){gs.msg='';gCover()},6000);
-}
-function gLang(s){return String(s||'').split(/[（(]/)[0].trim()}
-function gMast(key){var s=srs[key];if(!s)return '新';return s.b>=4?'已掌握':'學習中'}
-function gWeak(n){if(n.kind==='p'&&known[n.item.t]===false)return true;var s=srs[n.key];return !!(s&&s.b<=1&&s.n>0)}
-function gUnv(n){return n.kind==='p'?!n.item.ck:(!n.item.v&&!n.item.ck)}
-function gItems(){
-  var out=[];serLab={};
-  all().forEach(function(c){
-    var gk=c.ser?'s:'+c.ser:(pk(c)?'p:'+pk(c):'');
-    if(gk){if(c.sn)serLab[gk]=c.sn;else if(!serLab[gk])serLab[gk]=c.p||c.z||gk}
-    out.push({id:'p:'+c.t.toLowerCase(),kind:'p',label:c.t,key:uk(c),r:c.r||'',gk:gk,tg:c.tg||[],l:'',item:c});
-  });
-  words.map(E).forEach(function(x){out.push({id:'w:'+x.w.toLowerCase(),kind:'w',label:x.w,key:'w:'+x.w.toLowerCase(),r:x.r||'',gk:'',tg:x.tg||[],l:x.l||'',item:x})});
-  out.forEach(gEnrich);
-  return out;
-}
-function gHubKeys(n,f){
-  if(f==='ser')return n.gk?[n.gk]:[];
-  if(f==='root')return n.root;
-  if(f==='lang')return n.lang;
-  if(f==='l')return n.l&&gLang(n.l)?[gLang(n.l)]:[];
-  if(f==='sc')return n.sc;
-  return [];
-}
-function gColorKey(n){
-  if(gs.color==='kind')return n.kind==='p'?'片語':'單字';
-  if(gs.color==='mast')return gMast(n.key);
-  if(gs.color==='cf')return n.cf||'';
-  if(gs.color==='ty')return n.ty[0]||'';
-  if(gs.color==='r')return n.r||'';
-  return gLangs(n.l)[0]||'';
-}
-function gColorMap(items){
-  var m={},vs=[];
-  items.forEach(function(n){var v=gColorKey(n);if(v&&vs.indexOf(v)<0)vs.push(v)});
-  if(gs.color==='mast'){vs=['新','學習中','已掌握'].filter(function(v){return vs.indexOf(v)>=0});vs.forEach(function(v){m[v]=GMAST[v]});return m}
-  if(gs.color==='cf'){vs=GCEFRO.filter(function(v){return vs.indexOf(v)>=0});vs.forEach(function(v){m[v]=GCEFR[v]});return m}
-  if(gs.color==='kind'){vs=['單字','片語'].filter(function(v){return vs.indexOf(v)>=0})}
-  else vs.sort();
-  var cc={};items.forEach(function(n){var v=gColorKey(n);if(v)cc[v]=(cc[v]||0)+1});
-  if(vs.length>GPAL.length){vs.sort(function(a,b){return cc[b]-cc[a]||(a<b?-1:1)});vs.slice(GPAL.length).forEach(function(v){m[v]=GOTHER});vs=vs.slice(0,GPAL.length)}
-  vs.forEach(function(v,i){m[v]=GPAL[i]});
-  return m;
-}
-function gBuild(){
-  var items=gItems().filter(function(n){return n.kind===gs.scope}),cnt={},labs={},nodes=[],links=[];
-  gNodes={};
-  GHUB.forEach(function(h){
-    if(!gs.hubs[h[0]])return;
-    items.forEach(function(n){gHubKeys(n,h[0]).forEach(function(k){var id='h|'+h[0]+'|'+k;cnt[id]=(cnt[id]||0)+1;labs[id]=h[0]==='ser'?(serLab[k]||k):k})});
-  });
-  items.forEach(function(n){n.t='e';nodes.push(n);gNodes[n.id]=n});
-  var made={};
-  items.forEach(function(n){
-    GHUB.forEach(function(h){
-      if(!gs.hubs[h[0]])return;
-      gHubKeys(n,h[0]).forEach(function(k){
-        var id='h|'+h[0]+'|'+k;if(cnt[id]<2)return;
-        if(!made[id]){made[id]={id:id,t:'h',f:h[0],label:labs[id],fl:h[1],members:[]};nodes.push(made[id]);gNodes[id]=made[id]}
-        if(made[id].members.indexOf(n.id)<0){made[id].members.push(n.id);links.push({source:n.id,target:id})}
-      });
-    });
-  });
-  return {items:items,nodes:nodes,links:links};
-}
-function gDraw(){
-  var box=$('#gbox'),svgEl=$('#gsvg');if(!box||!svgEl)return;
-  if(typeof d3==='undefined'){box.innerHTML='<p class="empty" style="padding:20px">圖譜需要載入 d3，目前載入失敗，請重新整理。</p>';return}
-  var W=box.clientWidth||600,H=box.clientHeight||420;
-  var g=gBuild(),nodes=g.nodes,links=g.links,cm=gColorMap(g.items);
-  cmCur=cm;gs.ticks=0;gs.fitPending=true;
-  var svg=d3.select(svgEl).attr('width',W).attr('height',H);
-  svg.selectAll('*').remove();
-  var root=svg.append('g');
-  gzoom=d3.zoom().scaleExtent([.15,3]).on('zoom',function(ev){root.attr('transform',ev.transform)});svg.call(gzoom);gsvg=svg;gnodes=nodes;gW=W;gH=H;
-  svg.on('click',function(){gs.sel=null;gDetail();gMark()});
-  nodes.forEach(function(n){var p=gpos[n.id];if(p){n.x=p.x;n.y=p.y}});
-  var adj={};nodes.forEach(function(n){adj[n.id]={};adj[n.id][n.id]=1});
-  links.forEach(function(l){adj[l.source][l.target]=1;adj[l.target][l.source]=1});
-  var link=root.append('g').selectAll('line').data(links).join('line').attr('class','gl');
-  var node=root.append('g').selectAll('g').data(nodes).join('g').attr('class',function(d){return 'gn '+d.t})
-    .on('click',function(ev,d){ev.stopPropagation();gs.sel=d.id;gDetail();gMark()});
-  node.each(function(d){
-    var s=d3.select(this);
-    if(d.t==='e'){
-      var weak=gWeak(d),col=cm[gColorKey(d)]||GNONE;
-      s.append('circle').attr('class','gring').attr('r',weak?17:13);
-      if(weak)s.append('circle').attr('r',11).attr('fill','none').attr('stroke','var(--red)').attr('stroke-width',2.5);
-      var unv=gUnv(d);
-      s.append('circle').attr('r',7).attr('fill',unv?'var(--paper2)':col).attr('stroke',unv?col:'var(--paper2)').attr('stroke-width',unv?2.5:1.5);
-      s.append('text').attr('dx',weak?15:11).attr('dy',4).text(d.label);
-    }else{
-      s.append('rect').attr('class','gring').attr('x',-14).attr('y',-14).attr('width',28).attr('height',28).attr('rx',7);
-      s.append('rect').attr('x',-9).attr('y',-9).attr('width',18).attr('height',18).attr('rx',4).attr('fill','var(--paper)').attr('stroke','var(--ink2)').attr('stroke-width',1.5);
-      s.append('text').attr('dx',13).attr('dy',4).text(d.label);
-    }
-  });
-  node.on('mouseover',function(ev,d){var a=adj[d.id];node.classed('gdim',function(n){return !a[n.id]});link.classed('gdim',function(l){return !(l.source.id===d.id||l.target.id===d.id)})})
-      .on('mouseout',function(){node.classed('gdim',false);link.classed('gdim',false)});
-  if(gsim)gsim.stop();
-  gsim=d3.forceSimulation(nodes)
-    .force('link',d3.forceLink(links).id(function(d){return d.id}).distance(70).strength(.5))
-    .force('charge',d3.forceManyBody().strength(-gs.rep))
-    .force('x',d3.forceX(W/2).strength(gs.grav/100))
-    .force('y',d3.forceY(H/2).strength(gs.grav/100))
-    .force('collide',d3.forceCollide(function(d){return d.t==='h'?24:17}));
-  gsim.on('tick',function(){
-    link.attr('x1',function(d){return d.source.x}).attr('y1',function(d){return d.source.y}).attr('x2',function(d){return d.target.x}).attr('y2',function(d){return d.target.y});
-    node.attr('transform',function(d){return 'translate('+d.x+','+d.y+')'});
-    nodes.forEach(function(n){gpos[n.id]={x:n.x,y:n.y}});
-    if(gs.fitPending&&++gs.ticks===60)gFit();
-  });
-  node.call(d3.drag()
-    .on('start',function(ev,d){if(!ev.active)gsim.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y})
-    .on('drag',function(ev,d){d.fx=ev.x;d.fy=ev.y})
-    .on('end',function(ev,d){if(!ev.active)gsim.alphaTarget(0);d.fx=null;d.fy=null}));
-  gMark();
-  gsim.on('end',function(){if(gs.fitPending){gs.fitPending=false;gFit()}});
-  var cn={},oth=0,othK=0,noneN=0,lg='';
-  g.items.forEach(function(n){var v=gColorKey(n);if(v)cn[v]=(cn[v]||0)+1;else noneN++});
-  Object.keys(cm).forEach(function(v){
-    if(cm[v]===GOTHER&&gs.color!=='mast'){oth+=cn[v]||0;othK++;return}
-    lg+='<span class="glg'+(gs.focus===v?' on':'')+'" data-gleg="'+esc(v)+'"><i style="background:'+cm[v]+'"></i>'+esc(v)+' '+(cn[v]||0)+'</span>';
-  });
-  if(othK)lg+='<span class="glg'+(gs.focus==='__other'?' on':'')+'" data-gleg="__other"><i style="background:'+GOTHER+'"></i>其他（'+othK+' 種）'+oth+'</span>';
-  if(noneN)lg+='<span class="glg'+(gs.focus==='__none'?' on':'')+'" data-gleg="__none"><i style="background:'+GNONE+'"></i>（無資料）'+noneN+'</span>';
-  gFocus();
-  $('#gleg').innerHTML='<span>顏色＝'+esc((GCOL.filter(function(c){return c[0]===gs.color})[0]||[])[1]||'')+'：</span>'+lg+
-    '<span>◼ 方塊＝分類（成員 ≥ 2 才出現）　紅圈＝待加強　空心圓＝尚未核對　點圖例或方塊可單獨標出該組</span>';
-}
-function gMatch(n){var k=gColorKey(n);if(gs.focus==='__none')return !k;if(gs.focus==='__other')return !!k&&cmCur[k]===GOTHER;return k===gs.focus}
-function gFaded(d){
-  var sh=gs.sel&&gNodes[gs.sel];
-  if(sh&&sh.t==='h'&&d.id!==sh.id&&sh.members.indexOf(d.id)<0)return true;
-  if(!gs.focus)return false;
-  if(d.t==='e')return !gMatch(d);
-  return !d.members.some(function(id){return gMatch(gNodes[id])});
-}
-function gFocus(){
-  if(typeof d3==='undefined')return;
-  d3.selectAll('#gsvg g.gn').classed('gfade',function(d){return gFaded(d)});
-  d3.selectAll('#gsvg line.gl').classed('gfade',function(l){return gFaded(l.source)||gFaded(l.target)});
-}
-function gFit(){
-  if(!gsvg||!gzoom||!gnodes.length)return;
-  var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-  gnodes.forEach(function(n){if(n.x<x0)x0=n.x;if(n.x>x1)x1=n.x;if(n.y<y0)y0=n.y;if(n.y>y1)y1=n.y});
-  if(!isFinite(x0)||!isFinite(y0))return;
-  var w=(x1-x0)+160,h=(y1-y0)+90;
-  var k=Math.max(.15,Math.min(1.6,Math.min(gW/w,gH/h)));
-  var cx=(x0+x1)/2+30,cy=(y0+y1)/2;
-  gsvg.transition().duration(450).call(gzoom.transform,d3.zoomIdentity.translate(gW/2-k*cx,gH/2-k*cy).scale(k));
-}
-function gMark(){if(typeof d3==='undefined')return;d3.selectAll('#gsvg g.gn').classed('sel',function(d){return d.id===gs.sel});gFocus()}
-function gDetail(){
-  var el=$('#gdetail');if(!el)return;
-  var n=gs.sel&&gNodes[gs.sel];
-  if(!n){el.innerHTML='<p class="sm2">點圓點看內容，點方塊看這個分類裡有誰。換「顏色依」或勾選不同樞紐，可以從不同面向看同一批詞。</p>';return}
-  if(n.t==='h'){
-    el.innerHTML='<div class="ib"><div class="tag ink">'+esc(n.fl)+'</div><div class="ib-p">'+esc(n.label)+'</div><p class="sm2" style="margin:4px 0">'+n.members.length+' 個成員</p>'+
-      n.members.map(function(id){var m=gNodes[id];return m?'<span class="chip pk'+(gWeak(m)?' on':'')+'" data-gsel="'+esc(id)+'">'+esc(m.label)+'</span>':''}).join('')+'</div>';
-    return;
-  }
-  var it=n.item,st=gMast(n.key)+(gWeak(n)?' · 待加強':'')+(gUnv(n)?' · 尚未核對':'');
-  if(n.kind==='p'){
-    el.innerHTML='<div class="ib"><div class="tag ink">片語 · '+esc(it.r||'')+' · '+esc(st)+'</div><div class="ib-p" style="color:var(--red)">'+esc(it.t)+'</div>'+
-      '<div class="zh">'+esc(it.z||'')+'</div>'+(it.p?'<div class="sm2">原本的說法：'+esc(it.p)+'</div>':'')+
-      (it.e?'<div class="ex">'+hl(it)+'</div>':'')+gMeta(n)+sibTag(it)+pTag(it)+'</div>';
-  }else{
-    el.innerHTML='<div class="ib"><div class="tag ink">單字 · '+esc(it.l||'')+' · '+esc(st)+'</div><div class="ib-p" style="color:var(--red)">'+esc(it.w)+'</div><div class="sm2">'+pron(it)+'</div>'+
-      '<div class="zh">'+esc(it.z||'')+'</div><div class="sm2">'+esc(it.g||'')+'</div>'+(it.e?'<div class="ex" style="font-style:italic">'+esc(it.e)+'</div>':'')+gMeta(n)+tgHtml(it.tg)+wDetail(it)+'</div>';
-  }
-}
-function renderGraph(){
-  var el=$('#p-graph');
-  var opts=GCOL.map(function(c){return '<option value="'+c[0]+'"'+(c[0]===gs.color?' selected':'')+'>'+c[1]+'</option>'}).join('');
-  var cks=GHUB.map(function(h){return '<label><input type="checkbox" data-ghub="'+h[0]+'"'+(gs.hubs[h[0]]?' checked':'')+'> '+h[1]+'</label>'}).join('');
-  el.innerHTML='<div class="seg" role="group" aria-label="圖譜範圍"><button data-gscope="p" aria-pressed="'+(gs.scope==='p')+'">片語圖譜</button><button data-gscope="w" aria-pressed="'+(gs.scope==='w')+'">單字圖譜</button></div>'+
-    '<div class="gbar"><label>顏色依 <select id="gcol">'+opts+'</select></label><span>分類方塊：</span>'+cks+'</div>'+
-    '<div class="gbar"><label>引力 <input type="range" id="ggrav" min="0" max="40" value="'+gs.grav+'"></label><label>斥力 <input type="range" id="grep" min="40" max="400" value="'+gs.rep+'"></label><button class="btn sm" id="gfit" type="button">全覽</button><button class="btn sm" id="gcls" type="button">補難度與情境</button><span id="gmsg" class="sm2"></span></div>'+
-    '<div id="gbox"><svg id="gsvg"></svg></div><div class="gleg" id="gleg"></div><div id="gdetail"></div>';
-  gDraw();gDetail();gCover();
-}
-$('#p-graph').addEventListener('change',function(e){
-  if(e.target.id==='gcol'){gs.color=e.target.value;gs.focus='';gDraw();gDetail()}
-  else if(e.target.getAttribute('data-ghub')){gs.hubs[e.target.getAttribute('data-ghub')]=e.target.checked;gs.sel=null;gDraw();gDetail()}
-});
-$('#p-graph').addEventListener('click',function(e){
-  var c=e.target.closest('[data-gsel]');if(c){gs.sel=c.getAttribute('data-gsel');gDetail();gMark()}
-});
-$('#p-graph').addEventListener('input',function(e){
-  if(e.target.id!=='ggrav'&&e.target.id!=='grep')return;
-  gs.grav=+$('#ggrav').value;gs.rep=+$('#grep').value;
-  if(gsim){gsim.force('x').strength(gs.grav/100);gsim.force('y').strength(gs.grav/100);gsim.force('charge').strength(-gs.rep);gs.fitPending=true;gs.ticks=0;gsim.alpha(.7).restart()}
-});
-$('#p-graph').addEventListener('click',function(e){
-  var sp=e.target.closest('[data-gscope]');if(sp){gSwitch(sp.getAttribute('data-gscope'));return}
-  if(e.target.closest('#gfit')){gFit();return}
-  if(e.target.closest('#gcls')){gClassify();return}
-  var lg=e.target.closest('[data-gleg]');
-  if(lg){var v=lg.getAttribute('data-gleg');gs.focus=gs.focus===v?'':v;document.querySelectorAll('#gleg .glg').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-gleg')===gs.focus)});gFocus()}
-});
-window.addEventListener('resize',function(){if(cur==='graph')gDraw()});
-
-/* ---------- start ---------- */
+  /* ---------- start ---------- */
   initState();
   document.addEventListener('click',function(e){var cb=e.target.closest('button[data-chk]');if(!cb||chkBusy)return;e.preventDefault();chkRun(cb.getAttribute('data-chk'),false,cb.getAttribute('data-n'))});
   renderProg();show('today');loadDb();
@@ -2323,6 +1674,13 @@ window.addEventListener('resize',function(){if(cur==='graph')gDraw()});
 </script>
 <script>
 (function(){
+  window.__bkInfo=function(){
+    var t=null;try{t=localStorage.getItem('rp-lastbk')}catch(e){}
+    var d=t?Math.floor((Date.now()-new Date(t).getTime())/864e5):null,el=document.getElementById('bkSum');if(!el)return;
+    el.textContent='備份與匯入 · '+(d===null?'尚未備份':d<=0?'今天已備份':d+' 天前備份');
+    el.style.color=(d===null||d>14)?'var(--red)':'';
+  };
+  window.__bkInfo();
   var btn=document.getElementById('bkBtn');if(!btn)return;
   btn.addEventListener('click',async function(){
     var db=window.__rpDb;
@@ -2342,6 +1700,7 @@ window.addEventListener('resize',function(){if(cur==='graph')gDraw()});
         var dl=await claude.use('downloads');
         if(!dl)throw new Error('no downloads');
         await dl.save({filename:'redbook-backup-'+day+'.json',data:txt});
+        try{localStorage.setItem('rp-lastbk',new Date().toISOString())}catch(e){}if(window.__bkInfo)window.__bkInfo();
         btn.textContent='已匯出（'+Object.keys(out.counts).map(function(n){return n+' '+out.counts[n]}).join('、')+'）';
       }catch(e){
         try{await navigator.clipboard.writeText(txt);btn.textContent='無法下載，已複製到剪貼簿'}catch(e2){btn.textContent='匯出失敗：瀏覽器不允許下載'}
@@ -2371,7 +1730,7 @@ window.addEventListener('resize',function(){if(cur==='graph')gDraw()});
           b.textContent='匯入中 '+(done+fail)+' / '+total;
         }
       }
-      try{localStorage.setItem('rp-seeded','1');localStorage.removeItem('rp-ts')}catch(e){}
+      try{localStorage.setItem('rp-seeded','1');localStorage.removeItem('rp-ts');if(o.exportedAt)localStorage.setItem('rp-lastbk',o.exportedAt)}catch(e){}
       b.textContent='完成：成功 '+done+'、失敗 '+fail+(fail?'（etym 需擁有者權限）':'')+'，重新載入…';
       setTimeout(function(){location.reload()},1500);
     }catch(e){b.textContent='匯入失敗：'+(e&&e.message?e.message:e)}

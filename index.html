@@ -250,7 +250,6 @@ form textarea{font-size:16px}
   <section class="panel" id="p-today" role="tabpanel" aria-labelledby="t-today"></section>
   <section class="panel" id="p-review" role="tabpanel" hidden></section>
   <section class="panel" id="p-flash" role="tabpanel" hidden></section>
-  <section class="panel" id="p-quiz" role="tabpanel" hidden></section>
   <section class="panel" id="p-essay" role="tabpanel" hidden></section>
   <section class="panel" id="p-deck" role="tabpanel" hidden></section>
   <section class="panel" id="p-daily" role="tabpanel" hidden></section>
@@ -895,14 +894,13 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
   }
 
   /* ---------- navigation ---------- */
-  var GROUPS={today:[['today','今日']],drill:[['review','今日複習'],['quiz','測驗'],['flash','片語卡']],write:[['essay','作文']],lib:[['deck','片語庫'],['daily','單字庫'],['inbox','待升級']]};
+  var GROUPS={today:[['today','今日']],drill:[['review','今日複習'],['flash','片語卡']],write:[['essay','作文']],lib:[['deck','片語庫'],['daily','單字庫'],['inbox','待升級']]};
   var cur='today',lastSub={today:'today',drill:'review',write:'essay',lib:'deck'};
   function grpOf(n){for(var g in GROUPS){if(GROUPS[g].some(function(x){return x[0]===n}))return g}return 'today'}
   function render(name){
     if(name==='today')renderToday();
     else if(name==='review')renderReview();
     else if(name==='flash')renderFlash();
-    else if(name==='quiz')renderQuiz();
     else if(name==='essay')renderEssay();
     else if(name==='inbox')renderInbox();
     else if(name==='daily')renderDaily();
@@ -914,14 +912,14 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     var subs=GROUPS[g],sb=$('#sub');
     sb.hidden=subs.length<2;
     sb.innerHTML=subs.length<2?'':subs.map(function(s){return '<button data-sub="'+s[0]+'" aria-pressed="'+(s[0]===name)+'">'+s[1]+'</button>'}).join('');
-    ['today','review','flash','quiz','essay','deck','daily','inbox'].forEach(function(p){$('#p-'+p).hidden=(p!==name)});
-    render(name);
+    ['today','review','flash','essay','deck','daily','inbox'].forEach(function(p){$('#p-'+p).hidden=(p!==name)});
+    render(name);try{dueBadge()}catch(e){}
   }
   document.querySelector('nav').addEventListener('click',function(e){var b=e.target.closest('button[data-g]');if(b)show(lastSub[b.getAttribute('data-g')])});
   $('#sub').addEventListener('click',function(e){var b=e.target.closest('button[data-sub]');if(b)show(b.getAttribute('data-sub'))});
 
   /* ---------- today ---------- */
-  var ses=null;
+  var ses=null,qz=null;
   function unitMap(){var m={};allUnits().forEach(function(u){m[u.key]=u});return m}
   function nextDueDate(){var t=today(),best='';Object.keys(srs).forEach(function(k){var d=srs[k].d;if(d>t&&(!best||d<best))best=d});return best}
   function trayRow(k){
@@ -939,6 +937,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     var lb=null;try{lb=localStorage.getItem('rp-lastbk')}catch(e){}
     var ld=lb?Math.floor((Date.now()-new Date(lb).getTime())/864e5):null;
     if(ld===null||ld>14)html+='<div class="fb" style="margin-top:0;margin-bottom:12px"><b>記得備份。</b>'+(ld===null?'還沒有備份過。':'已經 '+ld+' 天沒備份了。')+'進度只存在這支手機，請到最下方「備份與匯入」按「匯出備份 JSON」。</div>';
+    if(tot)html+='<div class="fb" style="margin:0 0 10px"><b>今天有 '+tot+' 張要複習。</b>先做完再看新詞。</div>';
     if(tot)html+='<button class="btn primary cta" data-t="goreview">開始今日複習（'+tot+' 張，約 '+Math.max(1,Math.round(tot*0.4))+' 分鐘）</button>';
     else{var nd=nextDueDate();html+='<div class="fb" style="margin-top:0"><b>今天的複習完成了。</b>'+(nd?'下一批在 '+esc(nd)+'。':'')+'</div>'}
     if(dbState)html+='<p class="sm2" style="margin:10px 0 0">'+esc(dbState)+'</p>';
@@ -955,7 +954,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     html+='<div class="list-h" style="margin-top:24px">新片語</div><p class="sm2" style="margin:6px 0 0">'+
       (rel.p>0?'今天新增了 '+rel.p+' 個片語到片語庫。':'今天還沒有新增片語。')+
       (rel.p<PPERDAY&&dbReady?'備選區暫時沒有可用的新片語（欄位都填滿的才會進來）。':'')+(un>0?' 另有 '+un+' 個片語還沒複習過。':'')+'</p>';
-    html+='<div class="row"><button class="btn" data-t="goquiz">來一輪測驗</button><button class="btn" data-t="goessay">寫一篇作文</button></div>';
+    html+='<div class="row"><button class="btn" data-t="goessay">寫一篇作文</button></div>';
     el.innerHTML=html;
   }
   var moreBusy=false,moreMsg='';
@@ -1111,6 +1110,12 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     }
     moreMsg='備選區目前沒有新詞了，之後有新詞會自動補上。';renderToday();
   }
+  function dueBadge(){
+    var q=buildQueue(),n=q.due.length+q.nw.length,b=$('#t-drill');
+    b.textContent=n?'練習 · '+n:'練習';
+    try{document.title=(n?'('+n+') ':'')+'紅筆英文本'}catch(e){}
+    return n;
+  }
   function renderReview(){
     if(ses){renderSes();return}
     maybeRelease();
@@ -1180,7 +1185,6 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     }
     else if(a==='skip'){var k2=b.getAttribute('data-k');if(xpool[k2]){delete xpool[k2];save('xpool',xpool)}tray=tray.filter(function(z){return z!==k2});save('tray',tray);if(wskip.indexOf(k2)<0){wskip.push(k2);save('wskip',wskip)}renderToday()}
     else if(a==='more'&&!moreBusy){moreWords()}
-    else if(a==='goquiz')show('quiz');
     else if(a==='goessay')show('essay');
     else if(a==='goreview')show('review');
   }
@@ -1228,55 +1232,6 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
   });
   $('#p-flash').addEventListener('change',function(e){
     if(e.target.id==='weak'){weakOnly=e.target.checked;pos=0;flipped=false;renderFlash()}
-  });
-
-  /* ---------- quiz ---------- */
-  var qz=null;
-  function startQuiz(){
-    var a=all(),n=Math.min(10,a.length);
-    var qs=shuf(a.slice()).slice(0,n).map(function(c){
-      var ok=function(x){return x!==c&&x.t!==c.t&&!sameConcept(c,x)};var same=shuf(a.filter(function(x){return ok(x)&&x.r===c.r})),rest=shuf(a.filter(function(x){return ok(x)&&x.r!==c.r}));
-      var others=same.concat(rest).slice(0,3);
-      return {c:c,opts:shuf([c].concat(others))};
-    });
-    qz={qs:qs,i:0,score:0,picked:null};
-  }
-  function renderQuiz(){
-    var el=$('#p-quiz');
-    if(all().length<2){el.innerHTML='<p class="empty">至少要有 2 個片語才能測驗。</p>';return}
-    if(!qz)startQuiz();
-    if(qz.i>=qz.qs.length){
-      el.innerHTML='<p class="q">'+qz.score+' / '+qz.qs.length+' 題答對</p><p class="empty" style="padding-top:0">答錯的片語已排進明天的複習。</p><div class="row"><button class="btn primary" data-q="again">再測一輪</button></div>';
-      return;
-    }
-    var q=qz.qs[qz.i],c=q.c;
-    var html='<div class="count"><span>第 '+(qz.i+1)+' / '+qz.qs.length+' 題</span><span>答對 '+qz.score+'</span></div>'+
-      '<div class="tag ink">哪個說法比這句更道地？（場合：'+esc(c.r)+'）</div><div class="q">'+esc(c.p||c.z)+'</div>';
-    q.opts.forEach(function(o,i){
-      var cls='opt';
-      if(qz.picked!==null){if(o===c)cls+=' right';else if(i===qz.picked)cls+=' wrong'}
-      html+='<button class="'+cls+'" data-o="'+i+'"'+(qz.picked!==null?' disabled':'')+'>'+esc(o.t)+'</button>';
-    });
-    if(qz.picked!==null){
-      html+='<div class="fb"><b>'+esc(c.t)+'</b>　'+esc(c.z)+'<br>'+hl(c)+sibTag(c)+'</div>'+
-        '<div class="row"><button class="btn primary" data-q="next">'+(qz.i+1>=qz.qs.length?'看結果':'下一題')+'</button></div>';
-    }
-    el.innerHTML=html;
-  }
-  $('#p-quiz').addEventListener('click',function(e){
-    var o=e.target.closest('button[data-o]');
-    if(o&&qz&&qz.picked===null){
-      var i=+o.getAttribute('data-o'),q=qz.qs[qz.i];
-      qz.picked=i;
-      if(q.opts[i]===q.c){qz.score++}else{known[q.c.t]=false;save('known',known);grade(uk(q.c),false)}
-      renderQuiz();return;
-    }
-    var b=e.target.closest('button[data-q]');
-    if(b){
-      if(b.getAttribute('data-q')==='again'){startQuiz()}
-      else{qz.i++;qz.picked=null}
-      renderQuiz();
-    }
   });
 
   /* ---------- essay ---------- */

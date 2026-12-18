@@ -248,6 +248,7 @@ form textarea{font-size:16px}
   </nav>
   <div id="sub" class="seg" role="group" aria-label="子分頁" hidden></div>
   <section class="panel" id="p-today" role="tabpanel" aria-labelledby="t-today"></section>
+  <section class="panel" id="p-review" role="tabpanel" hidden></section>
   <section class="panel" id="p-flash" role="tabpanel" hidden></section>
   <section class="panel" id="p-quiz" role="tabpanel" hidden></section>
   <section class="panel" id="p-essay" role="tabpanel" hidden></section>
@@ -894,11 +895,12 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
   }
 
   /* ---------- navigation ---------- */
-  var GROUPS={today:[['today','今日']],drill:[['flash','片語卡'],['quiz','測驗']],write:[['essay','作文']],lib:[['deck','片語庫'],['daily','單字庫'],['inbox','待升級']]};
-  var cur='today',lastSub={today:'today',drill:'flash',write:'essay',lib:'deck'};
+  var GROUPS={today:[['today','今日']],drill:[['review','今日複習'],['quiz','測驗'],['flash','片語卡']],write:[['essay','作文']],lib:[['deck','片語庫'],['daily','單字庫'],['inbox','待升級']]};
+  var cur='today',lastSub={today:'today',drill:'review',write:'essay',lib:'deck'};
   function grpOf(n){for(var g in GROUPS){if(GROUPS[g].some(function(x){return x[0]===n}))return g}return 'today'}
   function render(name){
     if(name==='today')renderToday();
+    else if(name==='review')renderReview();
     else if(name==='flash')renderFlash();
     else if(name==='quiz')renderQuiz();
     else if(name==='essay')renderEssay();
@@ -912,7 +914,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     var subs=GROUPS[g],sb=$('#sub');
     sb.hidden=subs.length<2;
     sb.innerHTML=subs.length<2?'':subs.map(function(s){return '<button data-sub="'+s[0]+'" aria-pressed="'+(s[0]===name)+'">'+s[1]+'</button>'}).join('');
-    ['today','flash','quiz','essay','deck','daily','inbox'].forEach(function(p){$('#p-'+p).hidden=(p!==name)});
+    ['today','review','flash','quiz','essay','deck','daily','inbox'].forEach(function(p){$('#p-'+p).hidden=(p!==name)});
     render(name);
   }
   document.querySelector('nav').addEventListener('click',function(e){var b=e.target.closest('button[data-g]');if(b)show(lastSub[b.getAttribute('data-g')])});
@@ -930,14 +932,14 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
       '<div class="row"><button class="btn primary" data-t="col" data-k="'+esc(k)+'">收藏</button><button class="btn" data-t="skip" data-k="'+esc(k)+'">略過</button></div></div>';
   }
   function renderToday(){
-    if(ses){renderSes();return}
+    if(ses){show('review');return}
     maybeRelease();
     var el=$('#p-today'),t=today(),q=buildQueue(),tot=q.due.length+q.nw.length;
     var html='<div class="count"><span>'+esc(t)+'</span><span>到期 '+q.due.length+' · 新 '+q.nw.length+'</span></div>';
     var lb=null;try{lb=localStorage.getItem('rp-lastbk')}catch(e){}
     var ld=lb?Math.floor((Date.now()-new Date(lb).getTime())/864e5):null;
     if(ld===null||ld>14)html+='<div class="fb" style="margin-top:0;margin-bottom:12px"><b>記得備份。</b>'+(ld===null?'還沒有備份過。':'已經 '+ld+' 天沒備份了。')+'進度只存在這支手機，請到最下方「備份與匯入」按「匯出備份 JSON」。</div>';
-    if(tot)html+='<button class="btn primary cta" data-t="start">開始今日複習（'+tot+' 張，約 '+Math.max(1,Math.round(tot*0.4))+' 分鐘）</button>';
+    if(tot)html+='<button class="btn primary cta" data-t="goreview">開始今日複習（'+tot+' 張，約 '+Math.max(1,Math.round(tot*0.4))+' 分鐘）</button>';
     else{var nd=nextDueDate();html+='<div class="fb" style="margin-top:0"><b>今天的複習完成了。</b>'+(nd?'下一批在 '+esc(nd)+'。':'')+'</div>'}
     if(dbState)html+='<p class="sm2" style="margin:10px 0 0">'+esc(dbState)+'</p>';
     html+='<div class="list-h" style="margin-top:24px">待收藏單字 · '+tray.length+(tray.length>TRAYCAP?'':' / '+TRAYCAP)+'</div>'+
@@ -1109,16 +1111,29 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     }
     moreMsg='備選區目前沒有新詞了，之後有新詞會自動補上。';renderToday();
   }
+  function renderReview(){
+    if(ses){renderSes();return}
+    maybeRelease();
+    var el=$('#p-review'),q=buildQueue(),tot=q.due.length+q.nw.length;
+    if(tot){
+      el.innerHTML='<div class="count"><span>'+esc(today())+'</span><span>到期 '+q.due.length+' · 新 '+q.nw.length+'</span></div>'+
+        '<p class="sm2" style="margin:0 0 10px">單字與片語混在一起複習，翻面後自己判斷想不想得起來。</p>'+
+        '<button class="btn primary cta" data-t="start">開始今日複習（'+tot+' 張，約 '+Math.max(1,Math.round(tot*0.4))+' 分鐘）</button>';
+    }else{
+      var nd=nextDueDate();
+      el.innerHTML='<div class="fb" style="margin-top:0"><b>今天的複習完成了。</b>'+(nd?'下一批在 '+esc(nd)+'。':'')+'</div>';
+    }
+  }
   function startSes(){
     var q=buildQueue();var keys=q.due.concat(q.nw).map(function(u){return u.key});
     if(!keys.length)return;
-    ses={q:keys,i:0,fl:false,ok:0,no:0,rq:{}};renderToday();
+    ses={q:keys,i:0,fl:false,ok:0,no:0,rq:{}};show('review');
   }
   function renderSes(){
-    var el=$('#p-today');
+    var el=$('#p-review');
     if(ses.i>=ses.q.length){
       el.innerHTML='<div class="q">複習完成</div><div class="fb"><b>想起來 '+ses.ok+' 次</b>，沒想起來 '+ses.no+' 次。沒想起來的明天會再出現。</div>'+
-        '<div class="row"><button class="btn primary" data-t="endses">回到今日</button></div>';
+        '<div class="row"><button class="btn primary" data-t="endses">回到練習</button></div>';
       return;
     }
     var um=unitMap(),u=um[ses.q[ses.i]];
@@ -1145,7 +1160,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
       (ses.fl?'<div class="row"><button class="btn" data-t="no">沒想起來</button><button class="btn primary" data-t="yes">想起來了</button></div>':'<div class="row"><button class="btn primary" data-t="flip">翻面看答案</button></div>')+
       detail+'<div class="row"><button class="btn sm" data-t="endses">先到這裡</button></div>';
   }
-  $('#p-today').addEventListener('click',function(e){
+  function onPanelClick(e){
     var rc=e.target.closest('#rvcard');
     if(rc&&ses){ses.fl=!ses.fl;renderSes();return}
     var b=e.target.closest('button[data-t]');if(!b)return;
@@ -1157,7 +1172,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
       grade(key,ok);if(ok)ses.ok++;else{ses.no++;if(!ses.rq[key]){ses.rq[key]=1;ses.q.push(key)}}
       ses.i++;ses.fl=false;renderSes();
     }
-    else if(a==='endses'){ses=null;renderToday()}
+    else if(a==='endses'){ses=null;show('review')}
     else if(a==='col'){
       var k=b.getAttribute('data-k'),x=wLookup()[k];
       if(x){var o={};var ee=E(x);for(var f in ee)o[f]=ee[f];o.d=today();o.src=o.src||'每日新詞';if(!hasWord(o.w)){words.unshift(o);save('words',words);colAdd(o);syncPending(o)}}if(xpool[k]){delete xpool[k];save('xpool',xpool)}
@@ -1167,7 +1182,10 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     else if(a==='more'&&!moreBusy){moreWords()}
     else if(a==='goquiz')show('quiz');
     else if(a==='goessay')show('essay');
-  });
+    else if(a==='goreview')show('review');
+  }
+  $('#p-today').addEventListener('click',onPanelClick);
+  $('#p-review').addEventListener('click',onPanelClick);
 
   /* ---------- flashcards (free browsing) ---------- */
   var pos=0,flipped=false,weakOnly=false,order=null,regF='all';

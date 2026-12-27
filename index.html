@@ -186,6 +186,9 @@ details.wi[open] .wi-z{display:none}
 .doc p{margin:0;padding:12px 14px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}
 del{background:var(--red-bg);color:var(--red);text-decoration:line-through;border-radius:3px}
 ins{background:color-mix(in srgb,var(--ok) 16%,var(--paper));color:var(--ok);text-decoration:none;font-weight:500;border-radius:3px}
+.gfix{display:grid;gap:2px;padding:8px 0;border-top:1px dashed var(--line);overflow-wrap:anywhere}
+.gtxt{margin:4px 0 0;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+input[type=password]{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:16px var(--body);width:100%}
 .fb ul{margin:6px 0 0;padding-left:18px}
 details.add{margin-top:20px}
 details.add summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
@@ -561,7 +564,7 @@ form textarea{font-size:16px}
 
   /* ---------- constants ---------- */
   var TRAYCAP=15,WPERDAY=5,PPERDAY=5,PCAP=15,NEWMAX=10,REVMAX=20,INT=[0,1,3,7,14,30,60];
-  var KEYS=['custom','known','comps','inbox','words','srs','tray','wskip','rel','newSeen','cls','mv','pai','xpool','wkc'];
+  var KEYS=['custom','known','comps','inbox','words','srs','tray','wskip','rel','newSeen','cls','mv','pai','xpool','wkc','gr'];
   var $=function(s){return document.querySelector(s)};
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function reEsc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
@@ -603,7 +606,7 @@ form textarea{font-size:16px}
     if(!dbH)return;
     clearTimeout(pushT);pushT=null;
     if(pushing){pushAgain=true;return}
-    var d={custom:custom,known:known,comps:comps,inbox:inbox,words:words,srs:srs,tray:tray,wskip:wskip,rel:rel,newSeen:newSeen,cls:cls,mv:mv,pai:pai,xpool:xpool,wkc:wkc};
+    var d={custom:custom,known:known,comps:comps,inbox:inbox,words:words,srs:srs,tray:tray,wskip:wskip,rel:rel,newSeen:newSeen,cls:cls,mv:mv,pai:pai,xpool:xpool,wkc:wkc,gr:gr};
     var ts=+(localStorage.getItem('rp-ts')||0)||Date.now(),js=JSON.stringify(d);
     pushing=true;
     var p;try{p=putBlob(SBASE,js,ts,lastMeta)}catch(e){p=Promise.reject(e)}
@@ -615,12 +618,14 @@ form textarea{font-size:16px}
   function flushPush(){if(dbH&&(pushT||pushAgain)){pushAgain=false;pushState()}}
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')flushPush()});
   window.addEventListener('pagehide',flushPush);
-  var custom,known,draft,comps,inbox,words,srs,tray,wskip,rel,newSeen,cls,mv,pai,xpool={},wkc={};
+  var custom,known,draft,comps,inbox,words,srs,tray,wskip,rel,newSeen,cls,mv,pai,xpool={},wkc={},gr=[];
   function initState(){
     custom=load('custom',[]);known=load('known',{});draft=load('draft','');comps=load('comps',[]);inbox=load('inbox',[]);
     words=load('words',null);
     if(!words){words=WSEED.map(function(x){var o={};for(var k in x)o[k]=x[k];o.d=today();o.src='你的範例';return o});try{localStorage.setItem('rp-words',JSON.stringify(words));localStorage.setItem('rp-seeded','1')}catch(e){}}
-    srs=load('srs',{});tray=load('tray',[]);wskip=load('wskip',[]);rel=load('rel',{d:'',w:0,p:0});newSeen=load('newSeen',{d:'',n:0});cls=load('cls',{});mv=load('mv',[]);pai=load('pai',{});xpool=load('xpool',{});wkc=load('wkc',{});
+    srs=load('srs',{});tray=load('tray',[]);wskip=load('wskip',[]);rel=load('rel',{d:'',w:0,p:0});newSeen=load('newSeen',{d:'',n:0});cls=load('cls',{});mv=load('mv',[]);pai=load('pai',{});xpool=load('xpool',{});wkc=load('wkc',{});gr=load('gr',[]);
+    /* 送到一半就關掉 App 的，標成未送出，讓使用者再送一次 */
+    gr.forEach(function(g){if(g.st==='send')g.st='fail'});
     custom.forEach(function(c){c.r=c.r||'通用'});
   }
   function pullState(){
@@ -1275,6 +1280,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
       (pk.w?'<b>'+esc(pk.w.w)+'</b>（'+esc(pk.w.z||'')+'）':'')+(pk.w&&pk.c?' 與 ':'')+(pk.c?'<b>'+esc(pk.c.t)+'</b>（'+esc(pk.c.z||'')+'）':'')+'。</p></div>'+
       '<textarea id="dessay" placeholder="在這裡寫…" aria-label="今日小作文"></textarea>'+
       '<div class="meta"><span id="dwc">0 字</span><span id="dused"></span></div>'+
+      '<div class="row"><button class="btn primary" data-e="grsend">送出批改</button></div>'+
       '<div class="row"><button class="btn" data-e="redraw">再抽一題</button><button class="btn" data-e="dcopy">複製，貼給 Claude 批改</button></div>'+
       '<p class="sm2" style="margin:8px 0 0">寫到一半的內容會跟著題目保存。</p>';
     var ta=$('#dessay');ta.value=dtxt.t;
@@ -1305,7 +1311,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
   function renderEssay(){
     var el=$('#p-essay');
     var segM='<div class="seg" role="group" aria-label="作文模式"><button data-emode="daily" aria-pressed="'+(essayMode==='daily')+'">今日小作文</button><button data-emode="long" aria-pressed="'+(essayMode==='long')+'">場合長文</button></div>';
-    if(essayMode==='daily'){el.innerHTML=segM+'<div id="essayBody"></div>';renderDailyEssay();return}
+    if(essayMode==='daily'){el.innerHTML=segM+'<div id="essayBody"></div><div id="grBox"></div>';renderDailyEssay();renderGr();grNow();return}
     var segE='<div class="seg" role="group" aria-label="作文場合">'+['口語','商務','學術'].map(function(v){return '<button data-ereg="'+v+'" aria-pressed="'+(essayReg===v)+'">'+v+'</button>'}).join('')+'</div>';
     var cp=curPrompt();
     el.innerHTML=segM+segE+
@@ -1315,8 +1321,9 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
       '<div class="meta"><span id="wc">0 字</span><span id="used">用到 0 / '+essayPool().length+'</span></div>'+
       '<div class="chips" id="chips"></div>'+
       '<div class="row"><button class="btn" data-e="lnext">換一題</button></div>'+
-      '<div class="row"><button class="btn" data-e="copy">複製全文，貼給 Claude 批改</button></div>';
-    var ta=$('#essay');ta.value=draft;updateEssay();
+      '<div class="row"><button class="btn primary" data-e="grsend">送出批改</button></div>'+
+      '<div class="row"><button class="btn" data-e="copy">複製全文，貼給 Claude 批改</button></div><div id="grBox"></div>';
+    var ta=$('#essay');ta.value=draft;updateEssay();renderGr();grNow();
   }
   function updateEssay(){
     var ta=$('#essay');if(!ta)return;
@@ -1333,6 +1340,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
   }
   $('#p-essay').addEventListener('input',function(e){if(e.target.id==='essay')updateEssay();if(e.target.id==='dessay')updateDaily()});
   $('#p-essay').addEventListener('click',function(e){
+    var gb=e.target.closest('button[data-e^="gr"]');if(gb){grClick(gb);return}
     var em=e.target.closest('[data-emode]');
     if(em){essayMode=em.getAttribute('data-emode');renderEssay();return}
     if(e.target.closest('button[data-e="lnext"]')){nextPrompt();renderEssay();return}
@@ -1349,6 +1357,162 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     try{navigator.clipboard.writeText(curPrompt().q+'\n\n'+ta.value).then(function(){done('已複製')},function(){ta.select();done('請手動複製')})}
     catch(err){ta.select();done('請手動複製')}
   });
+
+  /* ---------- essay grading：作文開成私人 repo 的 Issue，Claude 任務把結果回覆在留言，再讀回來 ---------- */
+  var GREPO='archi9882/redbook-prviate',GAPI='https://api.github.com/repos/'+GREPO+'/issues';
+  var GE='<!-- redpen-essay v1 -->',GR='<!-- redpen-result v1 -->';
+  var grT=null,grBusy=false,grMsg='',grOp={},grSet=false,grAll=false;
+  /* 金鑰只放這台裝置，不列入 KEYS，所以不會進備份檔 */
+  function ghKey(){return load('ghkey','')}
+  function grSave(){save('gr',gr)}
+  function grErr(s){
+    return s===401?'金鑰無效或已過期，請到「批改設定」換一把。':
+      s===403||s===429?'GitHub 拒絕了這次要求：金鑰沒有 Issues 讀寫權限，或短時間內送太多次。':
+      s===404?'找不到私人 repo，請確認金鑰有勾選 redbook-prviate。':'GitHub 回應錯誤（'+s+'），請稍後再試。';
+  }
+  function gh(path,o){
+    o=o||{};
+    var ac=new AbortController(),tm=setTimeout(function(){ac.abort()},20000);
+    return fetch(GAPI+path,{method:o.method||'GET',cache:'no-store',signal:ac.signal,
+      headers:{Authorization:'Bearer '+ghKey(),Accept:'application/vnd.github+json'},
+      body:o.body?JSON.stringify(o.body):undefined}).then(function(r){
+        if(!r.ok){var e=new Error(grErr(r.status));e.status=r.status;throw e}
+        return r.json();
+      },function(){throw new Error('連不上 GitHub，請確認網路後再試。')}).finally(function(){clearTimeout(tm)});
+  }
+  function grBlock(mark,s){
+    s=String(s||'').replace(/\r\n/g,'\n');var i=s.indexOf(mark);if(i<0)return null;
+    var m=s.slice(i+mark.length).match(/^\s*```json\s*\n([\s\S]*?)\n```/);
+    try{return m?JSON.parse(m[1]):null}catch(e){return null}
+  }
+  function grClean(r,id){
+    if(!r||r.id!==id)return null;
+    var S=function(v){return typeof v==='string'?v.trim():''},A=function(v){return Array.isArray(v)?v:[]};
+    var out={summary:S(r.summary),rewrite:S(r.rewrite),next:S(r.next),
+      fixes:A(r.fixes).map(function(f){f=f||{};return {before:S(f.before),after:S(f.after),kind:S(f.kind),why:S(f.why)}}).filter(function(f){return f.before&&f.after}),
+      phrases:A(r.phrases).map(function(p){var o=cleanOpt(p);o.p=S(p&&p.p);return o}).filter(function(p){return p.t&&p.z})};
+    return out.summary||out.rewrite?out:null;
+  }
+  function grBody(g){
+    var d={v:1,id:g.id,at:g.at,mode:g.mode,reg:g.reg,q:g.q,use:g.use,words:g.words,text:g.text};
+    /* 反引號改寫成 \u0060，作文內容就不會提早結束程式碼區塊 */
+    return '**題目**　'+g.q+'\n\n'+GE+'\n```json\n'+JSON.stringify(d,null,1).replace(/`/g,'\\u0060')+'\n```\n';
+  }
+  function grCurrent(){
+    if(essayMode==='daily'){
+      var pk=window.__dpk||dailyPick(),use=[];if(pk.w)use.push(pk.w.w);if(pk.c)use.push(pk.c.t);
+      return {mode:'今日小作文',reg:pk.sit[0],q:pk.sit[1],use:use,text:$('#dessay').value.trim()};
+    }
+    var cp=curPrompt(),t=$('#essay').value.trim();
+    return {mode:'場合長文',reg:essayReg,q:cp.q+(cp.r?'（'+cp.r+'）':''),use:essayPool().filter(function(c){return rxOf(c).test(t)}).map(function(c){return c.t}),text:t};
+  }
+  function grSubmit(){
+    if(grBusy)return;
+    if(!ghKey()){grSet=true;grMsg='請先貼上 GitHub 金鑰，設定一次就好。';renderGr();var k=$('#ghKey');if(k)k.focus();return}
+    var g=grCurrent();g.words=(g.text.match(/[A-Za-z0-9'’-]+/g)||[]).length;
+    if(g.words<10){grMsg='至少寫 10 個字再送出。';renderGr();return}
+    var old=gr.filter(function(x){return x.text===g.text&&x.q===g.q})[0];
+    if(old&&old.st!=='fail'){grMsg='這篇已經送出過了，修改內容後可以再送一次。';grOp[old.id]=true;renderGr();return}
+    if(old)g=old;
+    else{g.id='e'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);g.at=new Date().toISOString()}
+    if(grBody(g).length>60000){grMsg='作文太長了，請縮短後再送出。';renderGr();return}
+    if(!old){gr.unshift(g);gr=gr.slice(0,60)}
+    grSend(g);
+  }
+  function grSend(g){
+    var retry=g.st==='fail';
+    g.st='send';grSave();grBusy=true;grMsg='';renderGr();
+    /* 上次送出可能其實成功了，只是沒收到回應：先找同一篇，避免重複開 Issue */
+    var p=retry?gh('?state=all&per_page=50').then(function(l){return l.filter(function(x){return String(x.body||'').indexOf('"'+g.id+'"')>=0})[0]}):Promise.resolve(null);
+    p.then(function(f){return f||gh('',{method:'POST',body:{title:'[批改] '+g.at.slice(0,10)+' '+g.mode,body:grBody(g)}})}).then(function(i){
+      g.no=i.number;g.url=i.html_url;g.st='wait';g.sent=Date.now();grMsg='已送出。批改好會自動出現在下面，可以先離開這一頁。';
+    }).catch(function(e){g.st='fail';grMsg='沒有送出：'+e.message}).then(function(){grBusy=false;grSave();renderGr();grPoll()});
+  }
+  function grCheck(g){
+    return gh('/'+g.no+'/comments?per_page=100').then(function(l){
+      var r=null;l.forEach(function(c){r=grClean(grBlock(GR,c.body),g.id)||r});
+      if(!r)return false;
+      g.r=r;g.st='done';grOp[g.id]=true;grSave();
+      gh('/'+g.no,{method:'PATCH',body:{state:'closed'}}).catch(function(){});
+      return true;
+    });
+  }
+  function grWaiting(){return gr.filter(function(g){return g.st==='wait'})}
+  /* 前 10 分鐘每 15 秒問一次，之後每分鐘一次；超過 1 小時只在開啟頁面或按「重新檢查」時問 */
+  function grPoll(){
+    clearTimeout(grT);
+    var w=grWaiting().filter(function(g){return Date.now()-g.sent<36e5});
+    if(!w.length||!ghKey()||document.visibilityState==='hidden')return;
+    var young=w.some(function(g){return Date.now()-g.sent<6e5});
+    grT=setTimeout(grNow,young?15000:60000);
+  }
+  function grNow(manual){
+    clearTimeout(grT);
+    var w=grWaiting();if(!w.length||!ghKey()||grBusy)return;
+    grBusy=true;if(manual===true){grMsg='檢查中…';renderGr()}
+    var n=0,err='';
+    w.reduce(function(p,g){return p.then(function(){return grCheck(g)}).then(function(ok){if(ok)n++},function(e){err=e.message})},Promise.resolve()).then(function(){
+      grBusy=false;
+      if(n)grMsg='批改好了。';else if(manual===true)grMsg=err||'還沒有結果，稍後再看看。';else if(err)grMsg=err;
+      if(n||err||manual===true)renderGr();
+      grPoll();
+    });
+  }
+  function grHas(p){return isOneWord(p.t)?hasWord(p.t):all().some(function(c){return c.t.toLowerCase()===p.t.toLowerCase()})}
+  function grItem(g){
+    var st=g.st==='done'?'<span class="ok-t">已批改</span>':g.st==='fail'?'<span class="gap-t">未送出</span>':'<span class="sm2">'+(g.st==='send'?'送出中…':'批改中…')+'</span>';
+    var h='<details class="wi" data-gr="'+esc(g.id)+'"'+(grOp[g.id]?' open':'')+'><summary><span>'+esc(g.q)+'</span>'+st+'<span class="sm2">'+esc(fmt(new Date(g.at)))+' · '+esc(g.mode)+' · '+g.words+' 字</span></summary><div class="wi-b">';
+    var r=g.r;
+    if(g.st==='fail')h+='<div class="row"><button class="btn primary" data-e="grretry" data-id="'+esc(g.id)+'">再送一次</button></div>';
+    if(g.st==='wait'&&Date.now()-g.sent>9e5)h+='<div class="wi-miss">已經等了超過 15 分鐘，可能沒有啟動。可以到 <a href="'+esc(g.url)+'" target="_blank" rel="noopener">GitHub 上的這一篇</a> 或 Claude 的任務紀錄查看。</div>';
+    if(r){
+      if(r.summary)h+='<div class="wi-sec"><span class="wi-lb">總評</span><span>'+esc(r.summary)+'</span></div>';
+      h+='<div class="wi-sec"><span class="wi-lb">逐項修改 · '+r.fixes.length+'</span>'+(r.fixes.length?'':'<span>沒有需要改的地方。</span>')+
+        r.fixes.map(function(f){return '<div class="gfix"><div><del>'+esc(f.before)+'</del> <ins>'+esc(f.after)+'</ins></div><span class="sm2">'+(f.kind?esc(f.kind)+'：':'')+esc(f.why)+'</span></div>'}).join('')+'</div>';
+      if(r.rewrite)h+='<div class="wi-sec"><span class="wi-lb">紅筆版本</span><p class="gtxt">'+esc(r.rewrite)+'</p></div>';
+      if(r.phrases.length)h+='<div class="wi-sec"><span class="wi-lb">值得收藏</span>'+r.phrases.map(function(p,k){
+        var has=grHas(p);
+        return '<div class="sug" style="margin-top:0"><span class="st">'+esc(p.t)+'</span><span>'+esc(p.z)+' <span class="sm2">· '+esc(p.r)+(p.p?' · 原本：'+esc(p.p):'')+'</span></span>'+(p.e?'<span class="sm2">'+esc(p.e)+'</span>':'')+
+          '<button class="btn sm" data-e="gradd" data-id="'+esc(g.id)+'" data-k="'+k+'"'+(has?' disabled':'')+'>'+(has?'已收藏':isOneWord(p.t)?'加入單字庫':'加入片語庫')+'</button></div>'}).join('')+'</div>';
+      if(r.next)h+='<div class="wi-note"><b>下一篇注意：</b>'+esc(r.next)+'</div>';
+    }
+    return h+'<details class="pd"><summary>我的原文</summary><p class="gtxt">'+esc(g.text)+'</p></details>'+
+      (g.st==='done'||g.st==='fail'?'<div class="wi-ft"><button class="btn sm" data-e="grdel" data-id="'+esc(g.id)+'">刪除這筆紀錄</button></div>':'')+'</div></details>';
+  }
+  function renderGr(){
+    var el=$('#grBox');if(!el)return;
+    var kv=$('#ghKey')?$('#ghKey').value:'',w=grWaiting().length,l=grAll?gr:gr.slice(0,5);
+    el.innerHTML='<div role="status">'+(grMsg?'<div class="fb">'+esc(grMsg)+'</div>':'')+'</div>'+
+      (gr.length?'<div class="list-h" style="margin-top:22px">批改紀錄</div>'+(w?'<div class="row" style="margin-top:6px"><button class="btn" data-e="grnow"'+(grBusy?' disabled':'')+'>重新檢查（'+w+' 篇批改中）</button></div>':'')+l.map(grItem).join('')+
+        (gr.length>l.length?'<div class="row"><button class="btn" data-e="grall">顯示全部 '+gr.length+' 篇</button></div>':''):'')+
+      '<details class="bkp" id="grSet"'+(grSet?' open':'')+'><summary>批改設定 · '+(ghKey()?'已設定':'尚未設定')+'</summary>'+
+      '<p class="sm2" style="margin:0;padding:0 14px 8px">送出批改時，作文會存到你的私人 repo。金鑰只存在這支手機，不會放進備份檔。</p>'+
+      '<div style="padding:0 14px 10px"><label>GitHub 金鑰<input type="password" id="ghKey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+(ghKey()?'已儲存，貼上新的可以更換':'github_pat_…')+'"></label></div>'+
+      '<div class="row"><button class="btn primary" data-e="grkey">儲存並測試</button>'+(ghKey()?'<button class="btn" data-e="grnokey">移除金鑰</button>':'')+'</div></details>';
+    $('#ghKey').value=kv;
+    var sb=document.querySelector('#p-essay [data-e="grsend"]');if(sb)sb.disabled=grBusy;
+  }
+  function grClick(b){
+    var a=b.getAttribute('data-e'),g=gr.filter(function(x){return x.id===b.getAttribute('data-id')})[0];
+    if(a==='grsend')grSubmit();
+    else if(a==='grnow')grNow(true);
+    else if(a==='grall'){grAll=true;renderGr()}
+    else if(a==='grretry'&&g&&!grBusy)grSend(g);
+    else if(a==='grdel'&&g){gr=gr.filter(function(x){return x!==g});grMsg='';grSave();renderGr()}
+    else if(a==='gradd'&&g){var p=g.r.phrases[+b.getAttribute('data-k')];if(p&&!grHas(p)){addSugItem({p:p.p},p);renderProg()}renderGr()}
+    else if(a==='grnokey'){try{localStorage.removeItem('rp-ghkey')}catch(e){}grMsg='已移除這支手機上的金鑰。';renderGr()}
+    else if(a==='grkey'){
+      var v=$('#ghKey').value.trim();if(v){save('ghkey',v);$('#ghKey').value=''}
+      if(!ghKey()){grMsg='請先貼上金鑰。';renderGr();return}
+      grMsg='測試中…';renderGr();
+      gh('?per_page=1').then(function(){grSet=false;grMsg='金鑰可以讀取私人 repo，可以送出批改了。';renderGr();grNow()},function(e){grSet=true;grMsg=e.message;renderGr()});
+    }
+  }
+  $('#p-essay').addEventListener('toggle',function(e){
+    var t=e.target,id=t.getAttribute&&t.getAttribute('data-gr');
+    if(id)grOp[id]=t.open;else if(t.id==='grSet')grSet=t.open;
+  },true);
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')grNow();else clearTimeout(grT)});
 
   /* ---------- inbox: plain (black-pen) phrases waiting for an upgrade ---------- */
   var busy={},ibMsg='';

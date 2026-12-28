@@ -644,6 +644,7 @@ form textarea{font-size:16px}
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')flushPush()});
   window.addEventListener('pagehide',flushPush);
   var custom,known,draft,comps,inbox,words,srs,tray,wskip,rel,newSeen,cls,mv,pai,xpool={},wkc={},gr=[],jobs=[];
+  try{localStorage.removeItem('rp-afill');localStorage.removeItem('rp-afillD')}catch(e){}
   function initState(){
     custom=load('custom',[]);known=load('known',{});draft=load('draft','');comps=load('comps',[]);inbox=load('inbox',[]);
     words=load('words',null);
@@ -897,7 +898,7 @@ function movePhr(){
   if(moved){save('words',words);save('custom',custom);save('srs',srs);save('mv',mv);qz=null}
   return moved;
 }
-function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=phrLoaded?movePhr():0;if(mvd)wMsg='已把 '+mvd+' 個單字從片語庫移到單字庫。';if(dbReady)maybeRelease();renderProg();render(cur);try{autoFill();grNow()}catch(e){}}
+function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=phrLoaded?movePhr():0;if(mvd)wMsg='已把 '+mvd+' 個單字從片語庫移到單字庫。';if(dbReady)maybeRelease();renderProg();render(cur);try{grNow()}catch(e){}}
   async function loadDb(){
     if(typeof claude==='undefined'||!claude.use){finishLoad();return}
     var db=null;
@@ -1484,7 +1485,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     grPolling=true;
     w.reduce(function(p,g){
       return p.then(function(){return grCheck(g)}).then(function(ok){
-        if(ok){if(g.kind)jobShow(g.kind);else renderGr()}
+        if(ok){if(g.kind)jobShow(g.kind);else renderGr();if(g.kind==='fill')fillNext(g)}
         else if(manual===true){grSay(g,'還沒有結果，稍後再看看。');grDraw(g)}
       },function(e){grSay(g,e.message);grDraw(g)});
     },Promise.resolve()).then(function(){grPolling=false;grPoll()});
@@ -1657,7 +1658,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     return out;
   }
   /* ---------- Claude 工作：單字補寫、黑筆升級、練習題，和作文批改走同一條路 ---------- */
-  var JN={fill:'單字補寫',upgrade:'黑筆升級',quiz:'練習題'},jMsg={},FILLN=12,UPN=15,QZN=10;
+  var JN={fill:'單字補寫',upgrade:'黑筆升級',quiz:'練習題'},jMsg={},FILLN=30,UPN=15,QZN=10;
   function jobSave(){
     var q=0;jobs=jobs.filter(function(j){return j.st!=='done'||(j.kind==='quiz'&&++q<=10)});save('jobs',jobs);
   }
@@ -1665,11 +1666,12 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
   function jobBody(j){
     return '<!-- redpen-'+j.kind+' v1 -->\n```json\n'+JSON.stringify({v:1,id:j.id,at:j.at,items:j.items},null,1).replace(/`/g,'\\u0060')+'\n```\n';
   }
-  function jobSubmit(kind,items){
+  function jobSubmit(kind,items,more){
     if(grBusy||jobOf(kind))return;
     if(!ghKey()){jMsg[kind]='需要先設定一次 GitHub 金鑰。';jobDraw(kind);return}
     if(!items.length)return;
     var j={id:kind.charAt(0)+Date.now().toString(36)+Math.random().toString(36).slice(2,7),kind:kind,at:new Date().toISOString(),items:items};
+    for(var x in more)j[x]=more[x];
     jobs.unshift(j);grSend(j);
   }
   function jobBox(kind,label,extra){
@@ -1677,7 +1679,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     if(!ghKey()&&m)h+='<div class="row"><button class="btn" data-j="gokey">前往設定</button></div>';
     if(j&&j.st==='fail')h+='<div class="row"><button class="btn primary" data-j="retry" data-kind="'+kind+'">再送一次</button><button class="btn text" data-j="drop" data-kind="'+kind+'">取消</button></div>';
     else if(j){
-      h+='<div class="row jw"><span class="sm2"><span class="spin"></span>'+(j.st==='send'?'送出中…':'Claude 處理中，可以先離開這一頁。')+'</span>'+(j.st==='wait'?'<button class="btn text" data-j="now">重新檢查</button>':'')+'</div>';
+      h+='<div class="row jw"><span class="sm2"><span class="spin"></span>'+(j.st==='send'?'送出中…':(j.rest&&(j.n||j.rest.length)?'Claude 處理中：已補 '+j.n+' 個，還有 '+(j.items.length+j.rest.length)+' 個。':'Claude 處理中，可以先離開這一頁。'))+'</span>'+(j.st==='wait'?'<button class="btn text" data-j="now">重新檢查</button>':'')+'</div>';
       if(j.st==='wait'&&Date.now()-j.sent>9e5)h+='<div class="wi-miss" style="margin-top:8px">已經等了超過 15 分鐘，可能沒有啟動。可以查看 <a href="'+esc(j.url)+'" target="_blank" rel="noopener">GitHub 上的這一件</a>，或 <button class="btn text" data-j="drop" data-kind="'+kind+'">取消</button></div>';
     }else if(label)h+='<div class="row"><button class="btn primary" data-j="'+kind+'"'+(grBusy?' disabled':'')+'>'+esc(label)+'</button></div>';
     return h+(extra||'');
@@ -1686,7 +1688,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     if(kind==='fill'){
       var n=fillTodo().length;
       if(!n&&!jobOf('fill')&&!jMsg.fill)return '';
-      return jobBox('fill',n?'請 Claude 補寫空白欄位（'+(n>FILLN?FILLN+' / '+n:n)+' 個單字）':'','<label class="filter" style="margin-top:10px"><input type="checkbox" data-j="auto"'+(load('afill',true)?' checked':'')+'> 每天自動補寫沒有意思或例句的單字</label>');
+      return jobBox('fill',n?'請 Claude 補寫空白欄位（'+n+' 個單字）':'');
     }
     if(kind==='upgrade'){
       var u=upTodo().length;
@@ -1711,7 +1713,7 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     return words.filter(function(x){return x&&x.w&&wBlank(x,FALL).length}).sort(function(a,b){return (wBlank(b,AIBASIC).length?1:0)-(wBlank(a,AIBASIC).length?1:0)});
   }
   function fillItems(l){
-    return l.slice(0,FILLN).map(function(x){
+    return l.map(function(x){
       var e=E(x),miss=wBlank(x,FALL),have={};
       FALL.forEach(function(k){if(miss.indexOf(k)<0&&e[k])have[k]=String(e[k]).slice(0,300)});
       return {w:x.w,miss:miss,have:have};
@@ -1732,12 +1734,21 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
       if(hit){n++;syncPending(x)}
     });
     save('words',words);renderProg();
-    return '補好了 '+n+' 個單字。'+(sp.length?'可能拼錯：'+sp.join('、')+'。':'');
+    j.n=(j.n||0)+n;j.sp=(j.sp||[]).concat(sp);
+    return '補好了 '+j.n+' 個單字。'+(j.sp.length?'可能拼錯：'+j.sp.join('、')+'。':'');
   }
-  function autoFill(){
-    if(!ghKey()||!load('afill',true)||load('afillD','')===today()||jobOf('fill'))return;
-    var l=fillTodo().filter(function(x){return wBlank(x,AIBASIC).length});if(!l.length||grBusy)return;
-    save('afillD',today());jobSubmit('fill',fillItems(l));
+  /* 按一次就補完當時所有缺欄位的單字：一批 FILLN 個，結果回來再自動送下一批（rest 是還沒送的單字） */
+  function fillStart(){
+    var l=fillTodo().map(function(x){return x.w});
+    jobSubmit('fill',fillBatch(l),{rest:l.slice(FILLN),n:0,sp:[]});
+  }
+  function fillBatch(l){return fillItems(l.slice(0,FILLN).map(function(w){return words.filter(function(x){return x.w===w})[0]}).filter(Boolean))}
+  function fillNext(j){
+    /* 等待期間被刪掉或自己填好的單字就不用再送 */
+    var todo=fillTodo().map(function(x){return x.w}),l=(j.rest||[]).filter(function(w){return todo.indexOf(w)>=0});
+    if(!l.length)return;
+    if(grBusy){setTimeout(function(){fillNext(j)},1000);return}
+    jobSubmit('fill',fillBatch(l),{rest:l.slice(FILLN),n:j.n,sp:j.sp});
   }
 
   /* 黑筆升級 */
@@ -1809,11 +1820,10 @@ function finishLoad(){try{chkAuto()}catch(e){}dbReady=!!dbH;migrate();var mvd=ph
     el.innerHTML=(j?h+'<div class="jq" id="jb-quiz"></div>':'<div id="jb-quiz" style="margin-bottom:18px"></div>'+h);jobDraw('quiz');
   }
   document.addEventListener('submit',function(e){if(e.target.id==='qzForm'){e.preventDefault();var v=$('#qzIn').value.trim();if(v)quizAnswer(v)}});
-  document.addEventListener('change',function(e){if(e.target.getAttribute&&e.target.getAttribute('data-j')==='auto')save('afill',e.target.checked)});
   document.addEventListener('click',function(e){
     var b=e.target.closest&&e.target.closest('button[data-j]');if(!b)return;
     var a=b.getAttribute('data-j'),k=b.getAttribute('data-kind'),j=k&&jobOf(k),q=quizCur();
-    if(a==='fill')jobSubmit('fill',fillItems(fillTodo()));
+    if(a==='fill')fillStart();
     else if(a==='upgrade')jobSubmit('upgrade',upTodo().slice(0,UPN).map(function(i){return {id:i.id,p:i.p}}));
     else if(a==='quiz')jobSubmit('quiz',quizPick());
     else if(a==='retry'&&j&&!grBusy)grSend(j);
